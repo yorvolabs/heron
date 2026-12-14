@@ -1,6 +1,7 @@
 import type { HeronConfig, RunResult } from '@heron/recipes';
 import { resolveRecipe, withoutCredentials } from '@heron/recipes';
 import { ScenarioRunner } from '@heron/engine';
+import { exitCodeFor } from './exit-code.js';
 import { buildExecutionPlan } from './planner.js';
 
 export interface RunOptions {
@@ -34,5 +35,6 @@ export async function run(options: RunOptions): Promise<RunResult> {
     passed,
     failed,
     skipped,
+    exitCode: exitCodeFor(scenarioResults),
   };
 }

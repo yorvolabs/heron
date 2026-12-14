@@ -35,6 +35,7 @@ export function buildExecutionPlan(config: HeronConfig, recipe: Recipe): Executi
     screenshot: config.screenshot !== false,
     continueOnFailure: config.continueOnFailure ?? false,
     selectors,
+    customSelectors: Object.keys(config.selectors ?? {}),
     productUrl: config.productUrl,
     placeRealOrdersOn: parseOrderHosts(config.placeRealOrdersOn),
   };

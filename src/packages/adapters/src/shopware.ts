@@ -1,22 +1,121 @@
 import { mkdir } from 'fs/promises';
 import { join } from 'path';
 import type { Locator, Page } from '@playwright/test';
-import type { AdapterInterface, AdapterContext, HeronAuth } from '@heron/recipes';
-import { address, clickToPage, NoPageOpenedError, openPage, PageLoadError, waitForLoad } from './page-load.js';
+import type { AdapterInterface, AdapterContext, HeronAuth, SlowestPage, Step, StepType } from '@heron/recipes';
+import {
+  address,
+  clickToPage,
+  NoPageOpenedError,
+  openPage,
+  PageLoadError,
+  waitForLoad,
+} from './page-load.js';
+import { RequestWatch, Traffic } from './traffic.js';
 
 /** The whole search was done, so repeating it would only take longer. */
 export class NoProductsError extends Error {
   override readonly name = 'NoProductsError';
 }
 
+const CART_TIMEOUT_MS = 5_000;
+
+/**
+ * Adding to the cart sends one request, whose redirect opens the cart drawer, and then one for the
+ * new quantity. The page asks for the quantity when it loads as well, which isn't part of this.
+ */
+function isCartRequest(url: URL, begun: boolean): boolean {
+  return (
+    /\/checkout\/line-item\/add\/?$/.test(url.pathname) ||
+    (begun && /\/widgets\/checkout\/info\/?$/.test(url.pathname))
+  );
+}
+
+/** The cart drawer. Adding a product already asks for it, one step before it's needed. */
+function isDrawerRequest(url: URL): boolean {
+  return /\/checkout\/offcanvas\/?$/.test(url.pathname);
+}
+
+/** Why the requests a step waited for didn't do their job, if one of them is to blame. */
+function requestError(watch: RequestWatch, purpose: string): PageLoadError | undefined {
+  const problem = watch.problem();
+  if (!problem) return undefined;
+  const { url, status, failure } = problem;
+  const where = `${address(url)} when ${purpose}`;
+  if (status !== undefined && status >= 400) {
+    return new PageLoadError('status', `The store answered ${status} on ${where}.`, { url, status, answered: true });
+  }
+  if (failure !== undefined) {
+    return new PageLoadError('failed', `Could not load ${where}: ${failure}`, { url, answered: status !== undefined });
+  }
+  return new PageLoadError('timeout', `The store did not answer in time on ${where}.`, { url, answered: false });
+}
+
+/** What each step needs on the page. Parts a store may leave out are not listed. */
+const EXPECTED: Partial<Record<StepType, { path?: RegExp; selectors: string[] }>> = {
+  clickProduct: { selectors: ['product_listing_item', 'category_link'] },
+  addToCart: { selectors: ['add_to_cart'] },
+  openCart: { selectors: ['checkout_begin', 'cart_icon'] },
+  beginCheckout: { selectors: ['checkout_begin'] },
+  fillAddress: {
+    path: /\/checkout\/register/,
+    selectors: [
+      'address_firstname',
+      'address_lastname',
+      'address_email',
+      'address_street',
+      'address_zipcode',
+      'address_city',
+      'address_submit',
+    ],
+  },
+  selectShipping: { path: /\/checkout\/confirm/, selectors: ['shipping_method'] },
+  selectPayment: { path: /\/checkout\/confirm/, selectors: ['payment_method'] },
+  placeOrder: { path: /\/checkout\/confirm/, selectors: ['place_order'] },
+  assertOrderConfirmation: { path: /\/checkout\/finish/, selectors: ['order_number', 'order_summary'] },
+};
+
 export class ShopwareAdapter implements AdapterInterface {
   private readonly page: Page;
   private readonly ctx: AdapterContext;
+  private readonly traffic: Traffic;
   private searchStart: string | undefined;
+  private drawer: RequestWatch | undefined;
 
   constructor(page: Page, ctx: AdapterContext) {
     this.page = page;
     this.ctx = ctx;
+    this.traffic = new Traffic(page);
+  }
+
+  beginAttempt(): void {
+    this.traffic.reset();
+  }
+
+  alsoSeen(failed: boolean): string[] {
+    return failed ? [...this.traffic.seen(), ...this.traffic.stillLoading()] : this.traffic.seen();
+  }
+
+  slowestPage(): SlowestPage | undefined {
+    return this.traffic.slowestPage;
+  }
+
+  async inspect(step: Step): Promise<string[]> {
+    const expected = EXPECTED[step.type] ?? { selectors: step.selector ? [step.selector] : [] };
+    const found: string[] = [];
+    const missing: string[] = [];
+    for (const key of expected.selectors) {
+      const count = await this.page.locator(this.ctx.plan.selectors[key] ?? key).count();
+      const own = this.ctx.plan.customSelectors.includes(key) ? ' (set in heron.yml)' : '';
+      (count > 0 ? found : missing).push(`"${key}"${own}`);
+    }
+
+    const url = this.page.url();
+    const isExpected = !expected.path || expected.path.test(url);
+    return [
+      `Page: ${address(url)}${isExpected ? '' : ', which is not the page this step expects'}`,
+      ...(missing.length > 0 ? [`Not on the page: ${missing.join(', ')}`] : []),
+      ...(found.length > 0 ? [`On the page: ${found.join(', ')}`] : []),
+    ];
   }
 
   private sel(key: string): string {
@@ -109,14 +208,26 @@ export class ShopwareAdapter implements AdapterInterface {
     // Before the storefront JS is ready, the buy form does a plain POST instead of opening the cart.
     await waitForLoad(this.page, this.ctx.plan.pageTimeout);
     const before = await this.cartQuantity();
-    await this.page.locator(this.sel('add_to_cart')).click();
+    const watch = new RequestWatch(this.page, isCartRequest);
+    this.drawer?.stop();
+    this.drawer = new RequestWatch(this.page, isDrawerRequest);
+    try {
+      await this.page.locator(this.sel('add_to_cart')).click();
 
-    const deadline = Date.now() + 5_000;
-    while ((await this.cartQuantity()) <= before) {
-      if (Date.now() > deadline) {
-        throw new Error(`Cart quantity did not increase within 5 s of adding the product (still ${before}).`);
+      const deadline = Date.now() + CART_TIMEOUT_MS;
+      while ((await this.cartQuantity()) <= before) {
+        if (Date.now() > deadline) {
+          throw (
+            requestError(watch, 'adding the product to the cart') ??
+            new Error(
+              `Cart quantity did not increase within ${CART_TIMEOUT_MS / 1000} s of adding the product (still ${before}).`
+            )
+          );
+        }
+        await this.page.waitForTimeout(100);
       }
-      await this.page.waitForTimeout(100);
+    } finally {
+      watch.stop();
     }
   }
 
@@ -135,8 +246,12 @@ export class ShopwareAdapter implements AdapterInterface {
     );
     if (alreadyOpen) return;
 
-    await this.page.locator(this.sel('cart_icon')).click();
-    await checkoutBtn.waitFor({ state: 'visible' });
+    try {
+      await this.page.locator(this.sel('cart_icon')).click();
+      await checkoutBtn.waitFor({ state: 'visible' });
+    } catch (err: unknown) {
+      throw (this.drawer && requestError(this.drawer, 'opening the cart')) ?? err;
+    }
   }
 
   async beginCheckout(): Promise<void> {

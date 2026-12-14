@@ -42,14 +42,32 @@ Both are in milliseconds. `--timeout` overrides `timeout` for one run.
 
 A page that answers with an error, such as 404 or 500, fails the step at once. Product categories are the exception: Heron skips one that answers 4xx and tries the next.
 
+## Why a run failed
+
+Every failure names its cause. Heron goes by what the store answered, not by the wording of an error:
+
+| Cause | What Heron saw | Exit code |
+|---|---|---|
+| `store` | The store answered 5xx on a page, or on a request the step waits for. Maintenance mode counts too | 1 |
+| `slow` | A page, or a request the step waits for, was still loading when time ran out | 1 |
+| `environment` | The first page couldn't be reached, or refused Heron with 401, 403 or 429. Nothing was checked | 3 |
+| `unclear` | Something expected wasn't there, and nothing proves why | 1 |
+
+- `unclear` is common and meant literally. A missing button can mean that the deployment removed it, or that a selector doesn't fit your theme. The report lists what was on the page and which selectors come from `heron.yml`.
+- Other errors in the background, such as a broken widget, are listed as "Also seen". They never decide the cause.
+- A step that passed only after a repeat is marked `[FLAKY]`. The run still passes.
+- A passed run mentions its slowest page if that took more than 5 s.
+
+Don't roll back a deployment automatically because of a failed run. `store` is the only cause worth considering it for, and even that shows only that the store is broken, not that this deployment broke it. Let a person decide.
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | Everything that was asked for passed |
 | 1 | A scenario failed |
-| 2 | `heron.yml` is invalid |
-| 3 | Heron couldn't run |
+| 2 | `heron.yml` is invalid, for example because of a selector that can't be read. The store wasn't visited |
+| 3 | Heron couldn't run or couldn't reach the store. Nothing was checked |
 
 ## Development
 

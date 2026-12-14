@@ -11,6 +11,8 @@ export type {
   Scenario,
   ExecutionPlan,
   StepStatus,
+  FailureCause,
+  SlowestPage,
   StepResult,
   ScenarioResult,
   RunResult,

@@ -13,6 +13,10 @@ function setup(options: { hosts?: string[]; pageUrl?: string; continueOnFailure?
   const guard = new OrderGuard(options.hosts ?? []);
   const done = () => vi.fn(async () => {});
   const adapter = {
+    beginAttempt: vi.fn(),
+    alsoSeen: vi.fn((): string[] => []),
+    slowestPage: vi.fn(() => undefined),
+    inspect: vi.fn(async () => ['Page: https://shop.test/']),
     currentUrl: vi.fn(() => options.pageUrl ?? 'https://shop.test/checkout/confirm'),
     checkOrderReady: done(),
     navigate: done(),
@@ -41,9 +45,10 @@ function setup(options: { hosts?: string[]; pageUrl?: string; continueOnFailure?
     screenshot: true,
     continueOnFailure: options.continueOnFailure ?? false,
     selectors: {},
+    customSelectors: [],
     placeRealOrdersOn: options.hosts ?? [],
   };
-  const executor = new StepExecutor(adapter, plan.timeout, plan.screenshot);
+  const executor = new StepExecutor(adapter, plan.screenshot, { pageLoaded: false });
   const run = () => runSteps(checkout, { plan, adapter, executor, guard });
   return { adapter, guard, run };
 }
@@ -164,6 +169,37 @@ describe('blocked order requests', () => {
   });
 });
 
+it('never blames the store for a request that Heron blocked', async () => {
+  const { adapter, guard, run } = setup({ hosts: ['shop.test'] });
+  adapter.selectPayment.mockImplementation(async () => {
+    guard.handleRequest(ORDER_URL);
+    throw new PageLoadError('status', 'broken', { url: ORDER_URL, status: 500, answered: true });
+  });
+  const result = await run();
+  expect(result.cause).toBe('unclear');
+  const failed = result.steps.find((s) => s.status === 'fail');
+  expect(failed?.error).toContain('before the order step');
+  expect(failed?.advice).toBeUndefined();
+});
+
+it('keeps the order notice whatever the cause', async () => {
+  const { adapter, guard, run } = setup({ hosts: ['shop.test'] });
+  adapter.placeOrder.mockImplementation(async () => {
+    guard.handleRequest(ORDER_URL);
+    throw new PageLoadError('status', 'broken', { url: ORDER_URL, status: 500, answered: true });
+  });
+  expect(await run()).toMatchObject({ cause: 'store', order: 'sent', customer: 'created' });
+});
+
+it('takes the cause from the first failed step', async () => {
+  const { adapter, run } = setup({ continueOnFailure: true });
+  adapter.addToCart.mockRejectedValue(new Error('covered'));
+  adapter.beginCheckout.mockRejectedValue(
+    new PageLoadError('status', 'broken', { url: ORDER_URL, status: 500, answered: true })
+  );
+  expect((await run()).cause).toBe('unclear');
+});
+
 describe('guest customer', () => {
   it('is possible when the address step fails', async () => {
     const { adapter, run } = setup();
@@ -180,10 +216,10 @@ describe('guest customer', () => {
 
 describe('repeating a step', () => {
   it.each([
-    ['a page that took too long', new PageLoadError('timeout', 'slow'), 1],
-    ['a page that answered with an error', new PageLoadError('status', 'broken', 500), 1],
+    ['a page that took too long', new PageLoadError('timeout', 'slow', { url: 'https://shop.test/', answered: true }), 1],
+    ['a page that answered with an error', new PageLoadError('status', 'broken', { url: 'https://shop.test/', status: 500, answered: true }), 1],
     ['a complete search without products', new NoProductsError('none'), 1],
-    ['a page that could not be reached', new PageLoadError('failed', 'refused'), 3],
+    ['a page that could not be reached', new PageLoadError('failed', 'refused', { url: 'https://shop.test/', answered: false }), 3],
     ['any other error', new Error('covered'), 3],
   ])('after %s', { timeout: 10_000 }, async (_, error, attempts) => {
     const { adapter, run } = setup();

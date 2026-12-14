@@ -1,9 +1,11 @@
-import { NoProductsError, PageLoadError } from '@heron/adapters';
+import { address, NoProductsError, PageLoadError } from '@heron/adapters';
 import { withoutCredentials } from '@heron/recipes';
-import type { Step, StepResult, AdapterInterface, HeronAuth } from '@heron/recipes';
+import type { AdapterInterface, FailureCause, HeronAuth, Step, StepResult } from '@heron/recipes';
+import { explain, machineLoad, type RunProgress } from './failure.js';
 
 const RETRY_COUNT = 2;
 const RETRY_DELAY_MS = 1_000;
+const INSPECT_TIMEOUT_MS = 3_000;
 
 async function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -14,15 +16,27 @@ function isFinal(err: unknown): boolean {
   return err instanceof NoProductsError || (err instanceof PageLoadError && err.reason !== 'failed');
 }
 
+function listed<K extends 'alsoSeen' | 'evidence' | 'earlierErrors'>(
+  key: K,
+  lines: string[]
+): Partial<Record<K, string[]>> {
+  return lines.length > 0 ? ({ [key]: lines } as Record<K, string[]>) : {};
+}
+
+/** What caused the failure isn't something seen besides it. */
+function isAbout(line: string, err: unknown): boolean {
+  return err instanceof PageLoadError && line.startsWith(`${address(err.details.url)} `);
+}
+
 export class StepExecutor {
   private readonly adapter: AdapterInterface;
-  private readonly timeout: number;
   private readonly screenshotOnFail: boolean;
+  private readonly progress: RunProgress;
 
-  constructor(adapter: AdapterInterface, timeout: number, screenshotOnFail: boolean) {
+  constructor(adapter: AdapterInterface, screenshotOnFail: boolean, progress: RunProgress) {
     this.adapter = adapter;
-    this.timeout = timeout;
     this.screenshotOnFail = screenshotOnFail;
+    this.progress = progress;
   }
 
   execute(step: Step, auth: HeronAuth, stepIndex: number): Promise<StepResult> {
@@ -40,23 +54,38 @@ export class StepExecutor {
     action: () => Promise<void>
   ): Promise<StepResult> {
     const start = Date.now();
-    let lastError: string | undefined;
+    const messages: string[] = [];
+    let lastError: unknown;
 
     // Repeating a step such as placeOrder could create a second order, so retries are opt-in.
     const retries = step.retryable ? RETRY_COUNT : 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
+      this.adapter.beginAttempt();
       try {
         await action();
-        return { step, status: 'pass', duration: Date.now() - start };
+        this.progress.pageLoaded = true;
+        return {
+          step,
+          status: 'pass',
+          duration: Date.now() - start,
+          ...listed('alsoSeen', this.adapter.alsoSeen(false)),
+          ...listed('earlierErrors', messages),
+        };
       } catch (err: unknown) {
+        lastError = err;
         // The browser's own messages quote addresses in full.
-        lastError = withoutCredentials(err instanceof Error ? err.message : String(err));
+        messages.push(withoutCredentials(err instanceof Error ? err.message : String(err)));
         if (isFinal(err)) break;
         if (attempt < retries) {
           await delay(RETRY_DELAY_MS);
         }
       }
     }
+
+    const duration = Date.now() - start;
+    const { cause, advice } = explain(lastError, this.progress);
+    const alsoSeen = this.adapter.alsoSeen(true).filter((line) => !isAbout(line, lastError));
+    const evidence = await this.evidence(step, lastError, cause);
 
     let screenshotPath: string | undefined;
     if (this.screenshotOnFail) {
@@ -70,10 +99,26 @@ export class StepExecutor {
     return {
       step,
       status: 'fail',
-      duration: Date.now() - start,
-      error: lastError,
+      duration,
+      error: messages.at(-1),
+      cause,
+      ...(advice !== undefined && { advice }),
+      ...listed('evidence', evidence),
+      ...listed('alsoSeen', alsoSeen),
+      ...listed('earlierErrors', messages.slice(0, -1)),
       screenshotPath,
     };
+  }
+
+  private async evidence(step: Step, err: unknown, cause: FailureCause): Promise<string[]> {
+    if (cause === 'slow') {
+      const load = machineLoad();
+      return load === undefined ? [] : [load];
+    }
+    // The address and the status already say everything about a page that didn't load.
+    if (err instanceof PageLoadError) return [];
+    // Explaining a failure must not take long or fail itself, even if the page hangs.
+    return Promise.race([this.adapter.inspect(step).catch(() => []), delay(INSPECT_TIMEOUT_MS).then(() => [])]);
   }
 
   private async dispatch(step: Step, auth: HeronAuth): Promise<void> {
