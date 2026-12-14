@@ -22,8 +22,8 @@ export async function runCommand(options: RunCommandOptions): Promise<void> {
     process.exit(2);
   }
 
-  if (options.timeout) {
-    config.timeout = parseInt(options.timeout, 10);
+  if (options.timeout !== undefined) {
+    config.timeout = Number(options.timeout);
   }
   if (!options.screenshot) {
     config.screenshot = false;

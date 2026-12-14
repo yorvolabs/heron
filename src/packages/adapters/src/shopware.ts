@@ -2,10 +2,17 @@ import { mkdir } from 'fs/promises';
 import { join } from 'path';
 import type { Locator, Page } from '@playwright/test';
 import type { AdapterInterface, AdapterContext, HeronAuth } from '@heron/recipes';
+import { address, clickToPage, NoPageOpenedError, openPage, PageLoadError, waitForLoad } from './page-load.js';
+
+/** The whole search was done, so repeating it would only take longer. */
+export class NoProductsError extends Error {
+  override readonly name = 'NoProductsError';
+}
 
 export class ShopwareAdapter implements AdapterInterface {
   private readonly page: Page;
   private readonly ctx: AdapterContext;
+  private searchStart: string | undefined;
 
   constructor(page: Page, ctx: AdapterContext) {
     this.page = page;
@@ -26,8 +33,17 @@ export class ShopwareAdapter implements AdapterInterface {
     return this.ctx.plan.timeout;
   }
 
+  private open(url: string): Promise<void> {
+    return openPage(this.page, url, this.ctx.plan.pageTimeout);
+  }
+
+  private clickToPage(target: Locator, state?: 'load'): Promise<void> {
+    const { timeout, pageTimeout } = this.ctx.plan;
+    return clickToPage(this.page, target, { timeout, pageTimeout, state });
+  }
+
   async navigate(url: string): Promise<void> {
-    await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: this.timeout });
+    await this.open(url);
     await this.dismissCookieBanner();
   }
 
@@ -43,12 +59,19 @@ export class ShopwareAdapter implements AdapterInterface {
 
   async clickProduct(): Promise<void> {
     if (this.ctx.plan.productUrl) {
-      await this.page.goto(this.ctx.plan.productUrl, { waitUntil: 'domcontentloaded' });
+      await this.open(this.ctx.plan.productUrl);
       return;
     }
+    if (this.searchStart === undefined) {
+      this.searchStart = this.page.url();
+    } else {
+      // The previous attempt may have ended on any page.
+      await this.open(this.searchStart);
+    }
+
     const product = this.page.locator(this.sel('product_listing_item')).first();
     if ((await product.count()) === 0) await this.openCategoryWithProducts();
-    await product.click();
+    await this.clickToPage(product);
   }
 
   /** The homepage often has no products, so try the main navigation's categories. */
@@ -59,19 +82,30 @@ export class ShopwareAdapter implements AdapterInterface {
     const origin = new URL(this.page.url()).origin;
     const urls = [...new Set(hrefs)].filter((h) => h.startsWith(`${origin}/`)).slice(0, 10);
 
+    let skipped = 0;
     for (const url of urls) {
-      await this.page.goto(url, { waitUntil: 'domcontentloaded' });
+      try {
+        await this.open(url);
+      } catch (err: unknown) {
+        // One missing or private category doesn't stop a customer from using the others.
+        if (err instanceof PageLoadError && err.status !== undefined && err.status < 500) {
+          skipped++;
+          continue;
+        }
+        throw err;
+      }
       if ((await this.page.locator(this.sel('product_listing_item')).count()) > 0) return;
     }
-    throw new Error(
-      `No products found on the homepage or in ${urls.length} categories. ` +
+    throw new NoProductsError(
+      `No products found on the homepage or in ${urls.length} categories` +
+        `${skipped > 0 ? ` (${skipped} answered with an error)` : ''}. ` +
         `Set "productUrl" in heron.yml to test a specific product.`
     );
   }
 
   async addToCart(): Promise<void> {
     // Before the storefront JS is ready, the buy form does a plain POST instead of opening the cart.
-    await this.page.waitForLoadState('load');
+    await waitForLoad(this.page, this.ctx.plan.pageTimeout);
     const before = await this.cartQuantity();
     await this.page.locator(this.sel('add_to_cart')).click();
 
@@ -104,7 +138,7 @@ export class ShopwareAdapter implements AdapterInterface {
   }
 
   async beginCheckout(): Promise<void> {
-    await this.page.locator(this.sel('checkout_begin')).first().click();
+    await this.clickToPage(this.page.locator(this.sel('checkout_begin')).first());
   }
 
   async fillAddress(auth: HeronAuth): Promise<void> {
@@ -119,12 +153,14 @@ export class ShopwareAdapter implements AdapterInterface {
     if ((await salutation.count()) > 0) await salutation.selectOption({ index: 1 });
     await this.selectCountry(['Germany', 'Deutschland']);
 
-    await this.page.locator(this.sel('address_submit')).click();
+    let submitted = true;
     try {
-      await this.page.waitForURL((url) => !url.pathname.includes('/register'), {
-        waitUntil: 'load',
-      });
-    } catch {
+      await this.clickToPage(this.page.locator(this.sel('address_submit')), 'load');
+    } catch (err: unknown) {
+      if (!(err instanceof NoPageOpenedError)) throw err;
+      submitted = false;
+    }
+    if (!submitted || new URL(this.page.url()).pathname.includes('/register')) {
       const errors = await this.page.locator('.invalid-feedback:visible, .alert-danger:visible').allTextContents();
       const detail = errors.map((e) => e.trim().replace(/\s+/g, ' ')).filter(Boolean).join('; ');
       throw new Error(`The address form was not accepted. ${detail || 'The store showed no reason.'}`);
@@ -167,7 +203,7 @@ export class ShopwareAdapter implements AdapterInterface {
     const input = inputs.nth(index);
     if (await input.isChecked()) return;
     // Choosing a method submits the form and reloads the page.
-    await Promise.all([this.page.waitForEvent('load'), input.click()]);
+    await this.clickToPage(input, 'load');
     // Compare by name: Shopware moves the selected method to the top of the list.
     const selected = (await this.methodOptions(inputs)).find((o) => o.checked)?.name;
     if (selected !== names[index]) {
@@ -207,14 +243,14 @@ export class ShopwareAdapter implements AdapterInterface {
 
   async placeOrder(): Promise<void> {
     await this.checkOrderReady();
-    await this.page.locator(this.sel('place_order')).click();
+    await this.clickToPage(this.page.locator(this.sel('place_order')));
   }
 
   async assertOrderConfirmation(): Promise<void> {
     await this.page
       .waitForURL(/\/checkout\/finish/, { waitUntil: 'domcontentloaded' })
       .catch(() => {
-        throw new Error(`The order confirmation page did not open. Still on: ${this.page.url()}`);
+        throw new Error(`The order confirmation page did not open. Still on: ${address(this.page.url())}`);
       });
 
     const orderNumber = this.page.locator(this.sel('order_number')).first();

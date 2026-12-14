@@ -1,5 +1,6 @@
 import { shopware66Recipe } from '@heron/recipes';
 import type { AdapterInterface, ExecutionPlan, StepType } from '@heron/recipes';
+import { NoProductsError, PageLoadError } from '@heron/adapters';
 import { describe, expect, it, vi } from 'vitest';
 import { StepExecutor } from '../src/executor.js';
 import { OrderGuard } from '../src/order-guard.js';
@@ -36,6 +37,7 @@ function setup(options: { hosts?: string[]; pageUrl?: string; continueOnFailure?
     checkout: {},
     scenarios: [checkout],
     timeout: 100,
+    pageTimeout: 300,
     screenshot: true,
     continueOnFailure: options.continueOnFailure ?? false,
     selectors: {},
@@ -174,4 +176,32 @@ describe('guest customer', () => {
     adapter.addToCart.mockRejectedValue(new Error('timeout'));
     expect((await run()).customer).toBe('not-created');
   });
+});
+
+describe('repeating a step', () => {
+  it.each([
+    ['a page that took too long', new PageLoadError('timeout', 'slow'), 1],
+    ['a page that answered with an error', new PageLoadError('status', 'broken', 500), 1],
+    ['a complete search without products', new NoProductsError('none'), 1],
+    ['a page that could not be reached', new PageLoadError('failed', 'refused'), 3],
+    ['any other error', new Error('covered'), 3],
+  ])('after %s', { timeout: 10_000 }, async (_, error, attempts) => {
+    const { adapter, run } = setup();
+    adapter.navigate.mockRejectedValue(error);
+    const result = await run();
+    expect(result.status).toBe('fail');
+    expect(adapter.navigate).toHaveBeenCalledTimes(attempts);
+  });
+});
+
+it.each([
+  'https://user:s3cret@shop.test/',
+  'https://user:s3cr@t@shop.test:8080/a',
+  'HTTP://s3cret@shop.test',
+])('keeps the credentials in %s out of the result', async (url) => {
+  const { adapter, run } = setup();
+  adapter.clickProduct.mockRejectedValue(new NoProductsError(`navigated to "${url}" twice: ${url}`));
+  const result = await run();
+  expect(JSON.stringify(result.steps)).not.toContain('s3cr');
+  expect(JSON.stringify(result.steps)).toContain('shop.test');
 });
