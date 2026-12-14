@@ -11,6 +11,11 @@ baseUrl: http://shopware66
 # extends: shopware67
 # baseUrl: http://shopware67
 
+# These are throwaway local stores, so real orders are fine.
+placeRealOrdersOn:
+  - shopware66
+  - shopware67
+
 auth:
   username: heron@example.com
   password: HeronTest1!

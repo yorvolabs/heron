@@ -7,6 +7,12 @@ baseUrl: https://staging.example.com
 #   username: test@example.com
 #   password: Test1234!
 
+# Heron stops before placing the order unless the store's host is listed here.
+# Every run then places a REAL order: stock, emails and connected systems included.
+# Even without an order, a run creates a guest customer in the store.
+# placeRealOrdersOn:
+#   - staging.example.com
+
 # checkout:
 #   paymentMethod: Invoice
 #   shippingMethod: Standard

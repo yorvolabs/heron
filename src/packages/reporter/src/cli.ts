@@ -30,6 +30,25 @@ function printFailedSteps(steps: StepResult[]): void {
   }
 }
 
+function printOrderNotice(result: ScenarioResult): void {
+  if (result.orderWithheldOn !== undefined) {
+    const host = result.orderWithheldOn;
+    console.log(chalk.yellow(`     └─ "${host}" isn't in placeRealOrdersOn, so Heron stopped at the order button.`));
+    console.log(chalk.dim('        Placing an order and its confirmation were not tested.'));
+  }
+  if (result.order === 'sent') {
+    console.log(chalk.yellow('     └─ An order was sent but not confirmed. It may exist in the store.'));
+  }
+  if (result.order === 'confirmed' && result.status === 'fail') {
+    console.log(chalk.yellow('     └─ An order was placed and confirmed. It exists in the store.'));
+  }
+  if (result.customer === 'created') {
+    console.log(chalk.dim('        This run created a guest customer in the store.'));
+  } else if (result.customer === 'possible') {
+    console.log(chalk.dim('        This run may have created a guest customer in the store.'));
+  }
+}
+
 export function printRunResult(result: RunResult): void {
   const host = (() => {
     try { return new URL(result.baseUrl).hostname; } catch { return result.baseUrl; }
@@ -46,11 +65,15 @@ export function printRunResult(result: RunResult): void {
     const name = scenario.scenario.name.padEnd(30);
     const duration =
       scenario.status === 'skip' ? chalk.dim('skipped') : formatDuration(scenario.duration);
-    const tag = scenario.status === 'fail' ? chalk.red('  [FAILED]') : '';
+    const withheld = scenario.orderWithheldOn !== undefined;
+    const tag =
+      (scenario.status === 'fail' ? chalk.red('  [FAILED]') : '') +
+      (withheld ? chalk.yellow('  Order not placed') : '');
     console.log(`  ${icon}  ${name}  ${chalk.dim(duration)}${tag}`);
     if (scenario.status === 'fail') {
       printFailedSteps(scenario.steps);
     }
+    printOrderNotice(scenario);
   }
 
   console.log(`  ${LINE}`);
@@ -59,6 +82,9 @@ export function printRunResult(result: RunResult): void {
   if (result.passed) summary.push(chalk.green(`${result.passed} passed`));
   if (result.failed) summary.push(chalk.red(`${result.failed} failed`));
   if (result.skipped) summary.push(chalk.gray(`${result.skipped} skipped`));
+  if (result.scenarios.some((s) => s.orderWithheldOn !== undefined)) {
+    summary.push(chalk.yellow('Order not placed'));
+  }
   summary.push(`Total: ${formatDuration(result.duration)}`);
 
   console.log(`  ${summary.join('  ·  ')}`);

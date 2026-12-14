@@ -18,7 +18,20 @@ export class StepExecutor {
     this.screenshotOnFail = screenshotOnFail;
   }
 
-  async execute(step: Step, auth: HeronAuth, stepIndex: number): Promise<StepResult> {
+  execute(step: Step, auth: HeronAuth, stepIndex: number): Promise<StepResult> {
+    return this.attempt(step, stepIndex, () => this.dispatch(step, auth));
+  }
+
+  /** Runs the order step's checks without placing the order. */
+  checkOrderReady(step: Step, stepIndex: number): Promise<StepResult> {
+    return this.attempt(step, stepIndex, () => this.adapter.checkOrderReady());
+  }
+
+  private async attempt(
+    step: Step,
+    stepIndex: number,
+    action: () => Promise<void>
+  ): Promise<StepResult> {
     const start = Date.now();
     let lastError: string | undefined;
 
@@ -26,7 +39,7 @@ export class StepExecutor {
     const retries = step.retryable ? RETRY_COUNT : 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
-        await this.dispatch(step, auth);
+        await action();
         return { step, status: 'pass', duration: Date.now() - start };
       } catch (err: unknown) {
         lastError = err instanceof Error ? err.message : String(err);

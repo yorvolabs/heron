@@ -13,9 +13,13 @@
     "build": "npm run build --workspaces --if-present",
     "dev": "npm run dev --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "clean": "npm run clean --workspaces --if-present && rm -rf node_modules"
+    "clean": "npm run clean --workspaces --if-present && rm -rf node_modules",
+    "test": "vitest run"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
   }
 }
