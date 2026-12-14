@@ -1,6 +1,7 @@
 import { writeFileSync, existsSync } from 'fs';
+import { PLATFORMS, type Platform } from '@heron/core';
 
-const TEMPLATE = `extends: shopware
+const template = (platform: Platform) => `extends: ${platform}
 baseUrl: https://staging.example.com
 
 # auth:
@@ -29,7 +30,13 @@ baseUrl: https://staging.example.com
 #   add_to_cart: "button.my-custom-buy-btn"
 `;
 
-export function runInit(options: { platform: string; force: boolean }): void {
+export function runInit(options: { platform?: string; force: boolean }): void {
+  const platform = PLATFORMS.find((p) => p === options.platform);
+  if (!platform) {
+    console.error(`Choose the store's version: heron init --platform ${PLATFORMS.join(' | ')}`);
+    process.exit(2);
+  }
+
   const dest = './heron.yml';
 
   if (existsSync(dest) && !options.force) {
@@ -37,11 +44,6 @@ export function runInit(options: { platform: string; force: boolean }): void {
     process.exit(2);
   }
 
-  const content =
-    options.platform === 'shopware67'
-      ? TEMPLATE.replace('extends: shopware', 'extends: shopware67')
-      : TEMPLATE;
-
-  writeFileSync(dest, content, 'utf8');
+  writeFileSync(dest, template(platform), 'utf8');
   console.log(`Created heron.yml`);
 }

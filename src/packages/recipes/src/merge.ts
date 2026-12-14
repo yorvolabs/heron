@@ -3,8 +3,8 @@ import { shopware66Recipe } from './shopware66.js';
 import { shopware67Recipe } from './shopware67.js';
 
 const RECIPES: Record<Platform, Recipe> = {
-  shopware: shopware66Recipe,
-  shopware67: shopware67Recipe,
+  'shopware6.6': shopware66Recipe,
+  'shopware6.7': shopware67Recipe,
 };
 
 export function resolveRecipe(platform: Platform): Recipe {

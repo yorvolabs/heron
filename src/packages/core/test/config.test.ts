@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { shopware66Recipe } from '@heron/recipes';
+import { PLATFORMS, resolveRecipe, shopware66Recipe } from '@heron/recipes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config.js';
 import { buildExecutionPlan } from '../src/planner.js';
@@ -17,7 +17,7 @@ afterEach(() => {
 
 function load(yaml: string) {
   const path = join(dir, 'heron.yml');
-  writeFileSync(path, `extends: shopware\nbaseUrl: https://staging.test\n${yaml}`);
+  writeFileSync(path, `extends: shopware6.6\nbaseUrl: https://staging.test\n${yaml}`);
   return loadConfig(path);
 }
 
@@ -90,6 +90,29 @@ describe('YAML merge keys', () => {
       expect.objectContaining({
         code: 'CONFIG_READ_ERROR',
         message: expect.stringContaining('maxTotalMergeKeys'),
+      })
+    );
+  });
+});
+
+describe('extends', () => {
+  const write = (value: string) => {
+    const path = join(dir, 'heron.yml');
+    writeFileSync(path, `extends: ${value}\nbaseUrl: https://staging.test\n`);
+    return path;
+  };
+
+  it.each(PLATFORMS)('accepts %s and resolves the recipe of that name', (name) => {
+    const config = loadConfig(write(name));
+    expect(config.extends).toBe(name);
+    expect(resolveRecipe(config.extends).platform).toBe(name);
+  });
+
+  it.each(['shopware', 'shopware67', '6.6', ''])('refuses "%s" and lists the versions', (value) => {
+    expect(() => loadConfig(write(value))).toThrow(
+      expect.objectContaining({
+        code: 'CONFIG_INVALID',
+        message: expect.stringContaining('shopware6.6, shopware6.7'),
       })
     );
   });

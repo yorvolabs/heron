@@ -5,5 +5,5 @@ import { shopwareBaseRecipe } from './shopware.js';
 // Override here only when 6.6 diverges from base.
 export const shopware66Recipe: Recipe = {
   ...shopwareBaseRecipe,
-  platform: 'shopware',
+  platform: 'shopware6.6',
 };

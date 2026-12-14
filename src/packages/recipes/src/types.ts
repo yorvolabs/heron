@@ -1,6 +1,8 @@
 // ─── Config ──────────────────────────────────────────────────────────────────
 
-export type Platform = 'shopware' | 'shopware67';
+/** The values `extends` accepts. Each names its version, so none looks like a default. */
+export const PLATFORMS = ['shopware6.6', 'shopware6.7'] as const;
+export type Platform = (typeof PLATFORMS)[number];
 
 export interface HeronAuth {
   username?: string;
