@@ -52,3 +52,45 @@ describe('placeRealOrdersOn', () => {
     }
   );
 });
+
+// These pin how the YAML parser reads the file, so that updating it can't change what is allowed.
+describe('reading heron.yml', () => {
+  it('keeps an unquoted host with a port as text', () => {
+    const config = load('placeRealOrdersOn:\n  - localhost:8066');
+    expect(config.placeRealOrdersOn).toEqual(['localhost:8066']);
+    expect(buildExecutionPlan(config, shopware66Recipe).placeRealOrdersOn).toEqual(['localhost:8066']);
+  });
+
+  it('reads an empty placeRealOrdersOn as null, not as absent', () => {
+    const config = load('placeRealOrdersOn:');
+    expect(config.placeRealOrdersOn).toBeNull();
+    expect(() => buildExecutionPlan(config, shopware66Recipe)).toThrow(
+      expect.objectContaining({ code: 'CONFIG_INVALID' })
+    );
+  });
+
+  it.each([
+    ['a duplicate key', 'placeRealOrdersOn: []\nplaceRealOrdersOn: [live.test]'],
+    ['a syntax error', 'placeRealOrdersOn: [staging.test'],
+  ])('refuses %s', (_, yaml) => {
+    expect(() => load(yaml)).toThrow(expect.objectContaining({ code: 'CONFIG_READ_ERROR' }));
+  });
+});
+
+describe('YAML merge keys', () => {
+  it('still reuse a shared block', () => {
+    const config = load('x-base: &base {add_to_cart: .buy}\nselectors:\n  <<: *base\n  terms: .agb');
+    expect(config.selectors).toEqual({ add_to_cart: '.buy', terms: '.agb' });
+  });
+
+  it('are refused when a chain of them would take quadratic time', () => {
+    const links = Array.from({ length: 1000 }, (_, i) => `k${i + 1}: &k${i + 1} {<<: *k${i}, a${i + 1}: 1}`);
+    const yaml = ['k0: &k0 {a0: 1}', ...links].join('\n');
+    expect(() => load(yaml)).toThrow(
+      expect.objectContaining({
+        code: 'CONFIG_READ_ERROR',
+        message: expect.stringContaining('maxTotalMergeKeys'),
+      })
+    );
+  });
+});
