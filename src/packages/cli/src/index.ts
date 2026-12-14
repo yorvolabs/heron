@@ -12,7 +12,7 @@ program
 program
   .command('init')
   .description('Scaffold a heron.yml config file')
-  .option('--platform <platform>', 'Target platform', 'shopware')
+  .option('--platform <platform>', 'The store to check, such as shopware6.7')
   .option('--force', 'Overwrite existing heron.yml', false)
   .action((opts) => runInit(opts));
 

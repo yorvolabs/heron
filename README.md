@@ -11,7 +11,7 @@ By default, Heron **doesn't place an order**. It goes through the checkout, chec
 To test the order as well, list the store's host in `heron.yml`:
 
 ```yaml
-extends: shopware # 6.6; use shopware67 for 6.7
+extends: shopware6.6 # or shopware6.7
 baseUrl: https://staging.example.com
 placeRealOrdersOn:
   - staging.example.com

@@ -5,7 +5,7 @@ import { shopwareBaseRecipe } from './shopware.js';
 // Checked against the stock Shopware 6.7.2.2 storefront.
 export const shopware67Recipe: Recipe = {
   ...shopwareBaseRecipe,
-  platform: 'shopware67',
+  platform: 'shopware6.7',
   selectors: {
     ...shopwareBaseRecipe.selectors,
     address_firstname: '#billingAddress-personalFirstName',

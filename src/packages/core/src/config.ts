@@ -1,8 +1,7 @@
 import { readFileSync } from 'fs';
 import { load } from 'js-yaml';
+import { PLATFORMS } from '@heron/recipes';
 import type { HeronConfig, Platform } from '@heron/recipes';
-
-const VALID_PLATFORMS: Platform[] = ['shopware', 'shopware67'];
 
 function applyEnvOverrides(config: HeronConfig): HeronConfig {
   const result = { ...config };
@@ -40,10 +39,10 @@ export function validateConfig(raw: unknown): asserts raw is HeronConfig {
 
   const cfg = raw as Record<string, unknown>;
 
-  if (!cfg.extends || !VALID_PLATFORMS.includes(cfg.extends as Platform)) {
+  if (!cfg.extends || !PLATFORMS.includes(cfg.extends as Platform)) {
     throw Object.assign(
       new Error(
-        `"extends" must be one of: ${VALID_PLATFORMS.join(', ')}. Got: ${JSON.stringify(cfg.extends)}`
+        `"extends" must be one of: ${PLATFORMS.join(', ')}. Got: ${JSON.stringify(cfg.extends)}`
       ),
       { code: 'CONFIG_INVALID' }
     );
