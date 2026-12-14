@@ -234,6 +234,13 @@ describe('the search for a product', () => {
     expect(visits).not.toContain('/b');
   });
 
+  it('finds categories when the address has a password in it', async () => {
+    routes = { '/': menu('https://other.test/x', '', '/a'), '/a': category, '/product': html('p') };
+    await page.goto(base.replace('http://', 'http://user:s3cret@'));
+    await shopware().clickProduct();
+    expect(visits).toEqual(expect.arrayContaining(['/', '/a', '/product']));
+  });
+
   it('starts again from the first page when it is repeated', async () => {
     let offline = true;
     routes = {

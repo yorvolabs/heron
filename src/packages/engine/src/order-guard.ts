@@ -48,8 +48,8 @@ export class OrderGuard {
 
 export function hostName(url: string): string {
   try {
-    return new URL(url).host || url;
+    return new URL(url).host || 'an unknown host';
   } catch {
-    return url;
+    return 'an unknown host';
   }
 }

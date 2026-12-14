@@ -1,4 +1,4 @@
-import { STEP_EFFECTS } from '@heron/recipes';
+import { STEP_EFFECTS, withoutCredentials } from '@heron/recipes';
 import type {
   AdapterInterface,
   ExecutionPlan,
@@ -79,7 +79,7 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
     scenario,
     status: results.some((r) => r.status === 'fail') ? 'fail' : 'pass',
     duration: Date.now() - start,
-    steps: results,
+    steps: results.map(withSafeUrl),
     order: confirmed ? 'confirmed' : guard.requestSent ? 'sent' : 'not-sent',
     ...(orderWithheldOn !== undefined && { orderWithheldOn }),
     customer:
@@ -89,4 +89,11 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
           ? 'created'
           : 'possible',
   };
+}
+
+/** Results end up in reports, so they must not carry a password. */
+function withSafeUrl(result: StepResult): StepResult {
+  const { step } = result;
+  if (step.url === undefined) return result;
+  return { ...result, step: { ...step, url: withoutCredentials(step.url) } };
 }

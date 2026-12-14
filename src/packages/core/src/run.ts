@@ -1,5 +1,5 @@
 import type { HeronConfig, RunResult } from '@heron/recipes';
-import { resolveRecipe } from '@heron/recipes';
+import { resolveRecipe, withoutCredentials } from '@heron/recipes';
 import { ScenarioRunner } from '@heron/engine';
 import { buildExecutionPlan } from './planner.js';
 
@@ -27,7 +27,7 @@ export async function run(options: RunOptions): Promise<RunResult> {
   const skipped = scenarioResults.filter((r: { status: string }) => r.status === 'skip').length;
 
   return {
-    baseUrl: plan.baseUrl,
+    baseUrl: withoutCredentials(plan.baseUrl),
     platform: config.extends,
     duration,
     scenarios: scenarioResults,

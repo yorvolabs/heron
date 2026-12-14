@@ -1,3 +1,4 @@
+import { hasAtSignAfterHost } from './credentials.js';
 import type { StepType } from './types.js';
 
 /**
@@ -29,11 +30,12 @@ export function parseOrderHosts(value: unknown): string[] {
   if (!Array.isArray(value)) {
     throw invalid('"placeRealOrdersOn" must be a list of hosts, for example: [staging.example.com]');
   }
-  return (value as unknown[]).map(parseOrderHost);
+  return (value as unknown[]).map((entry, i) => parseOrderHost(entry, i + 1));
 }
 
-function parseOrderHost(entry: unknown): string {
-  const problem = `"placeRealOrdersOn" has an invalid entry: ${JSON.stringify(entry)}.`;
+function parseOrderHost(entry: unknown, position: number): string {
+  // The entry itself isn't printed: it may be a full address with a password.
+  const problem = `Entry ${position} of "placeRealOrdersOn" is invalid.`;
   if (typeof entry !== 'string' || entry === '') {
     throw invalid(`${problem} Each entry must be a host.`);
   }
@@ -52,6 +54,8 @@ function parseOrderHost(entry: unknown): string {
 function hostOf(entry: string): string | undefined {
   try {
     const url = new URL(/^https?:\/\//i.test(entry) ? entry : `http://${entry}`);
+    // What looks like the host is then part of the login, so don't suggest it.
+    if (hasAtSignAfterHost(url)) return undefined;
     // Browsers leave default ports out of an address, so an entry with one would never match.
     return url.host.replace(/:(80|443)$/, '') || undefined;
   } catch {
