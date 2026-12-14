@@ -35,7 +35,7 @@ describe('placeRealOrdersOn', () => {
   it('stays with its host when the environment changes the store', () => {
     vi.stubEnv('HERON_BASE_URL', 'https://live.test');
     const plan = buildExecutionPlan(load('placeRealOrdersOn: [staging.test]'), shopware66Recipe);
-    expect(plan.baseUrl).toBe('https://live.test');
+    expect(plan.baseUrl).toBe('https://live.test/');
     expect(plan.placeRealOrdersOn).toEqual(['staging.test']);
   });
 
@@ -141,5 +141,60 @@ describe('time limits', () => {
         );
       }
     );
+  });
+});
+
+describe('a config error never prints a secret', () => {
+  const messageOf = (yaml: string) => {
+    try {
+      buildExecutionPlan(load(yaml), shopware66Recipe);
+    } catch (err: unknown) {
+      return (err as Error).message;
+    }
+    return 'no error';
+  };
+
+  it.each([
+    ['a missing bracket', 'auth:\n  password: s3cret\n  x: [', 'at line 6, column 1.'],
+    ['a value that starts with *', 'auth:\n  password: *s3cret', 'unidentified alias at line 4'],
+    ['a value that starts with !', 'auth:\n  password: !s3cret x', 'unknown tag at line 4'],
+    ['an undeclared tag', 'auth:\n  password: !a!s3cret x', 'undeclared tag handle at line 4'],
+    ['a duplicate key', 'auth:\n  password: s3cret\n  password: s3cret', 'duplicated mapping key at line 5'],
+    ['an order host with a login', 'placeRealOrdersOn: [a.test, "https://u:s3cret@shop.test"]', 'Entry 2 of'],
+    ['an order host with a cut login', 'placeRealOrdersOn: ["u:12/s3cret@shop.test"]', 'Use a host such as'],
+    ['an unreadable order host', 'placeRealOrdersOn: ["u:s3cret@"]', 'Entry 1 of'],
+  ])('%s', (_, yaml, expected) => {
+    const message = messageOf(yaml);
+    expect(message).toContain(expected);
+    expect(message).not.toContain('s3cret');
+  });
+
+  it.each([
+    'u:s3cret@shop.test',
+    'https://u:s3cret@',
+    'ftp://u:s3cret@shop.test',
+    'http://u:12/s3cret@shop.test',
+    'http://u:12?s3cret@shop.test',
+    'http://u:12#s3cret@shop.test',
+  ])(
+    'the address %s',
+    (url) => {
+      vi.stubEnv('HERON_BASE_URL', url);
+      const message = messageOf('');
+      expect(message).toContain('"baseUrl" must be a full address');
+      expect(message).toContain('%2F');
+      expect(message).not.toMatch(/s3cret|shop\.test|12/);
+    }
+  );
+
+  it('an address without a scheme, without advice about passwords', () => {
+    vi.stubEnv('HERON_BASE_URL', 'shop.test');
+    expect(messageOf('')).toBe('"baseUrl" must be a full address, such as https://staging.example.com.');
+  });
+
+  it('settings indented under extends', () => {
+    const path = join(dir, 'heron.yml');
+    writeFileSync(path, 'extends:\n  auth:\n    password: s3cret\n');
+    expect(() => loadConfig(path)).toThrow(/^"extends" must be one of: [^:]*\.$/);
   });
 });

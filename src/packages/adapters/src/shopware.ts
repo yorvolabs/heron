@@ -80,7 +80,9 @@ export class ShopwareAdapter implements AdapterInterface {
       .locator(this.sel('category_link'))
       .evaluateAll((els) => els.map((el) => (el as HTMLAnchorElement).href));
     const origin = new URL(this.page.url()).origin;
-    const urls = [...new Set(hrefs)].filter((h) => h.startsWith(`${origin}/`)).slice(0, 10);
+    // Compare origins: if the store's address has a password in it, so does every link.
+    const isOnStore = (href: string) => URL.canParse(href) && new URL(href).origin === origin;
+    const urls = [...new Set(hrefs)].filter(isOnStore).slice(0, 10);
 
     let skipped = 0;
     for (const url of urls) {

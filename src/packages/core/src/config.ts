@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs';
-import { load } from 'js-yaml';
+import { load, YAMLException } from 'js-yaml';
 import { PLATFORMS } from '@heron/recipes';
 import type { HeronConfig, Platform } from '@heron/recipes';
 
@@ -22,7 +22,8 @@ export function loadConfig(configPath: string): HeronConfig {
   try {
     raw = load(readFileSync(configPath, 'utf8'));
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message =
+      err instanceof YAMLException ? yamlProblem(err) : err instanceof Error ? err.message : String(err);
     throw Object.assign(new Error(`Failed to read config file "${configPath}": ${message}`), {
       code: 'CONFIG_READ_ERROR',
     });
@@ -30,6 +31,21 @@ export function loadConfig(configPath: string): HeronConfig {
 
   validateConfig(raw);
   return applyEnvOverrides(raw as HeronConfig);
+}
+
+/**
+ * The parser's own message quotes the lines around the problem, and its reason can quote a value,
+ * so either could print a password.
+ */
+function yamlProblem(err: YAMLException): string {
+  const reason = err.reason.split(/["!:]/)[0]!.trim();
+  // The type says there is always a mark, but a few errors come without one.
+  const mark = err.mark as YAMLException['mark'] | undefined;
+  const place = mark ? ` at line ${mark.line + 1}, column ${mark.column + 1}` : '';
+  const hint = /^(unidentified alias|unknown tag|undeclared tag)/.test(reason)
+    ? '. Put a value that starts with * or ! in quotes'
+    : '';
+  return `${reason}${place}${hint}.`;
 }
 
 export function validateConfig(raw: unknown): asserts raw is HeronConfig {
@@ -42,7 +58,9 @@ export function validateConfig(raw: unknown): asserts raw is HeronConfig {
   if (!cfg.extends || !PLATFORMS.includes(cfg.extends as Platform)) {
     throw Object.assign(
       new Error(
-        `"extends" must be one of: ${PLATFORMS.join(', ')}. Got: ${JSON.stringify(cfg.extends)}`
+        `"extends" must be one of: ${PLATFORMS.join(', ')}.` +
+          // Wrong indentation can put other settings under it, passwords included.
+          (typeof cfg.extends === 'string' ? ` Got: ${JSON.stringify(cfg.extends)}` : '')
       ),
       { code: 'CONFIG_INVALID' }
     );

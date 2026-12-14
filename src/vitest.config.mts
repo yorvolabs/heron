@@ -6,6 +6,10 @@ const source = (name: string) =>
 
 export default defineConfig({
   // Test the sources, not the last build.
-  resolve: { alias: { '@heron/recipes': source('recipes'), '@heron/adapters': source('adapters') } },
+  resolve: {
+    alias: Object.fromEntries(
+      ['recipes', 'adapters', 'engine', 'core', 'reporter'].map((name) => [`@heron/${name}`, source(name)])
+    ),
+  },
   test: { include: ['packages/*/test/**/*.test.ts'] },
 });
