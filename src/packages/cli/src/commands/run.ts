@@ -48,5 +48,5 @@ export async function runCommand(options: RunCommandOptions): Promise<void> {
   }
 
   printRunResult(result);
-  process.exit(result.failed > 0 ? 1 : 0);
+  process.exit(result.exitCode);
 }

@@ -1,2 +1,3 @@
 export * from './shopware.js';
-export { PageLoadError } from './page-load.js';
+export { address, PageLoadError } from './page-load.js';
+export { checkSelectors } from './selectors.js';

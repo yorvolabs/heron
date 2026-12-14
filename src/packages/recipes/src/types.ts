@@ -103,6 +103,8 @@ export interface ExecutionPlan {
   screenshot: boolean;
   continueOnFailure: boolean;
   selectors: Record<string, string>;
+  /** Names of the selectors set in heron.yml. */
+  customSelectors: string[];
   productUrl?: string;
   /** Parsed by `parseOrderHosts`. */
   placeRealOrdersOn: string[];
@@ -112,11 +114,35 @@ export interface ExecutionPlan {
 
 export type StepStatus = 'pass' | 'fail' | 'skip';
 
+/**
+ * - `store`: the store answered 5xx
+ * - `slow`: a page, or a request the step waits for, was still loading when time ran out
+ * - `environment`: the first page couldn't be reached, so nothing was checked
+ * - `unclear`: nothing proves which side is at fault
+ */
+export type FailureCause = 'store' | 'slow' | 'environment' | 'unclear';
+
+export interface SlowestPage {
+  address: string;
+  /** Milliseconds until the page could be used. */
+  duration: number;
+}
+
 export interface StepResult {
   step: Step;
   status: StepStatus;
   duration: number;
   error?: string;
+  /** Set on every failed step. */
+  cause?: FailureCause;
+  /** What to do about the failure. */
+  advice?: string;
+  /** Facts that narrow the failure down. */
+  evidence?: string[];
+  /** Background problems during the step. Never the cause. */
+  alsoSeen?: string[];
+  /** Errors of earlier attempts. With status 'pass', the step is flaky. */
+  earlierErrors?: string[];
   screenshotPath?: string;
 }
 
@@ -131,6 +157,9 @@ export interface ScenarioResult {
   orderWithheldOn?: string;
   /** A guest customer in the store. 'possible' means the address step failed on the way. */
   customer: 'not-created' | 'possible' | 'created';
+  /** The cause of the first failed step. */
+  cause?: FailureCause;
+  slowestPage?: SlowestPage;
 }
 
 export interface RunResult {
@@ -141,6 +170,7 @@ export interface RunResult {
   passed: number;
   failed: number;
   skipped: number;
+  exitCode: 0 | 1 | 3;
 }
 
 // ─── Adapter ─────────────────────────────────────────────────────────────────
@@ -152,6 +182,13 @@ export interface AdapterContext {
 
 export interface AdapterInterface {
   currentUrl(): string;
+  /** Called before each attempt at a step: what was seen earlier no longer counts. */
+  beginAttempt(): void;
+  /** Background problems since the attempt began. */
+  alsoSeen(failed: boolean): string[];
+  slowestPage(): SlowestPage | undefined;
+  /** Facts about the page that help to explain why a step failed on it. */
+  inspect(step: Step): Promise<string[]>;
   /** Checks that an order could be placed, without placing it. */
   checkOrderReady(): Promise<void>;
   navigate(url: string): Promise<void>;

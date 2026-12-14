@@ -41,7 +41,7 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
           const error =
             `Orders are allowed on ${hostName(plan.baseUrl)}, but the store redirected to ` +
             `${hostName(pageUrl)}, which isn't in "placeRealOrdersOn". No order was placed.`;
-          results.push({ step, status: 'fail', duration: 0, error });
+          results.push({ step, status: 'fail', duration: 0, error, cause: 'unclear' });
         } else {
           const ready = await executor.checkOrderReady(step, i);
           results.push(ready.status === 'fail' ? ready : { ...ready, status: 'skip' });
@@ -66,7 +66,16 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
     // The page breaks after a blocked request, so a later step's own error would mislead.
     const failed = results.findIndex((r) => r.status === 'fail');
     const at = failed === -1 ? results.length - 1 : failed;
-    results[at] = { ...results[at]!, status: 'fail', error: guard.blockedReason };
+    const { step, duration, alsoSeen, screenshotPath } = results[at]!;
+    results[at] = {
+      step,
+      status: 'fail',
+      duration,
+      error: guard.blockedReason,
+      cause: 'unclear',
+      ...(alsoSeen && { alsoSeen }),
+      screenshotPath,
+    };
     orderWithheldOn = undefined;
   }
 
@@ -74,6 +83,8 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
     results.push({ step, status: 'skip', duration: 0 });
   }
 
+  const cause = results.find((r) => r.status === 'fail')?.cause;
+  const slowestPage = adapter.slowestPage();
   const customerStep = results.find((r) => STEP_EFFECTS[r.step.type] === 'customer');
   return {
     scenario,
@@ -82,6 +93,8 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
     steps: results.map(withSafeUrl),
     order: confirmed ? 'confirmed' : guard.requestSent ? 'sent' : 'not-sent',
     ...(orderWithheldOn !== undefined && { orderWithheldOn }),
+    ...(cause !== undefined && { cause }),
+    ...(slowestPage !== undefined && { slowestPage }),
     customer:
       customerStep === undefined || customerStep.status === 'skip'
         ? 'not-created'

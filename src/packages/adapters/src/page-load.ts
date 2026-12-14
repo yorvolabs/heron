@@ -1,16 +1,29 @@
 import { errors } from '@playwright/test';
 import type { Locator, Page, Request, Response } from '@playwright/test';
 
-/** A page that answered with an error, took too long, or couldn't be reached. */
+export interface PageLoadDetails {
+  url: string;
+  status?: number;
+  /** Whether the server answered at all, even if the page never finished. */
+  answered: boolean;
+  /** Set when the address is on another host than the page Heron came from. */
+  elsewhere?: boolean;
+}
+
+/** A page, or a request a step waits for, that answered with an error, took too long or failed. */
 export class PageLoadError extends Error {
   override readonly name = 'PageLoadError';
 
   constructor(
     readonly reason: 'status' | 'timeout' | 'failed',
     message: string,
-    readonly status?: number
+    readonly details: PageLoadDetails
   ) {
     super(message);
+  }
+
+  get status(): number | undefined {
+    return this.details.status;
   }
 }
 
@@ -27,10 +40,10 @@ export async function openPage(page: Page, url: string, pageTimeout: number): Pr
   } catch (err: unknown) {
     // Chromium reports an error status with an empty body as a failed navigation.
     watch.throwOnErrorStatus();
-    if (err instanceof errors.TimeoutError) throw tooSlow(watch.url ?? url, pageTimeout);
+    if (err instanceof errors.TimeoutError) throw tooSlow(watch.url ?? url, pageTimeout, watch.everAnswered);
     // The browser's own error page appears a moment later, and would interrupt the next load.
     await until(() => page.url().startsWith('chrome-error:'), 1_000);
-    throw unreachable(watch.url ?? url, watch.failure ?? firstLine(err));
+    throw unreachable(watch.url ?? url, watch.failure ?? firstLine(err), watch.hasAnswer);
   } finally {
     watch.stop();
   }
@@ -62,8 +75,8 @@ export async function clickToPage(page: Page, target: Locator, options: ClickOpt
       await until(() => watch.opened || watch.hasFailed, Math.min(2_000, deadline - Date.now()));
       watch.throwOnErrorStatus();
     }
-    if (watch.hasFailed) throw unreachable(watch.url!, watch.failure!);
-    if (!watch.opened) throw tooSlow(watch.url!, pageTimeout);
+    if (watch.hasFailed) throw unreachable(watch.url!, watch.failure!, watch.hasAnswer);
+    if (!watch.opened) throw tooSlow(watch.url!, pageTimeout, watch.everAnswered);
 
     // Only now: before the new page has replaced the old one, this would check the old one.
     await waitForState(page, state, Math.max(1, deadline - Date.now()), pageTimeout);
@@ -86,7 +99,7 @@ async function waitForState(
   try {
     await page.waitForLoadState(state, { timeout: timeLeft });
   } catch (err: unknown) {
-    throw err instanceof errors.TimeoutError ? tooSlow(page.url(), pageTimeout) : err;
+    throw err instanceof errors.TimeoutError ? tooSlow(page.url(), pageTimeout, true) : err;
   }
 }
 
@@ -96,8 +109,12 @@ class PageWatch {
   private response: Response | undefined;
   private failed: { text: string; at: number } | undefined;
   private readonly shown = new Set<string>();
+  private readonly cameFrom: string;
+  /** Redirects count: something did answer. */
+  everAnswered = false;
 
   constructor(private readonly page: Page) {
+    this.cameFrom = page.url();
     page.on('request', this.onRequest);
     page.on('response', this.onResponse);
     page.on('requestfailed', this.onFailed);
@@ -123,6 +140,10 @@ class PageWatch {
     return this.failed?.text;
   }
 
+  get hasAnswer(): boolean {
+    return this.response !== undefined;
+  }
+
   /** A navigation that another one replaces also fails, so allow a moment for the next one. */
   get hasFailed(): boolean {
     return this.failed !== undefined && Date.now() - this.failed.at > 500;
@@ -140,10 +161,12 @@ class PageWatch {
   throwOnErrorStatus(): void {
     if (!this.response || !this.hasErrorStatus) return;
     const status = this.response.status();
+    const url = this.response.url();
+    const elsewhere = isElsewhere(this.cameFrom, url);
     throw new PageLoadError(
       'status',
-      `The store answered ${status} on ${address(this.response.url())}.`,
-      status
+      elsewhere ? `${address(url)} answered ${status}.` : `The store answered ${status} on ${address(url)}.`,
+      { url, status, answered: true, elsewhere }
     );
   }
 
@@ -155,6 +178,7 @@ class PageWatch {
   };
 
   private readonly onResponse = (response: Response): void => {
+    if (this.isPage(response.request())) this.everAnswered = true;
     if (response.request() === this.request) this.response = response;
   };
 
@@ -172,7 +196,7 @@ class PageWatch {
   }
 }
 
-async function until(condition: () => boolean, timeout: number): Promise<boolean> {
+export async function until(condition: () => boolean, timeout: number): Promise<boolean> {
   const deadline = Date.now() + timeout;
   while (!condition()) {
     if (Date.now() >= deadline) return false;
@@ -181,15 +205,22 @@ async function until(condition: () => boolean, timeout: number): Promise<boolean
   return true;
 }
 
-function tooSlow(url: string, pageTimeout: number): PageLoadError {
+/** The store's host is that of the page Heron was on: the configured one may redirect. */
+function isElsewhere(from: string, to: string): boolean {
+  if (!/^https?:/.test(from)) return false;
+  return new URL(from).host !== new URL(to).host;
+}
+
+function tooSlow(url: string, pageTimeout: number, answered: boolean): PageLoadError {
   return new PageLoadError(
     'timeout',
-    `${address(url)} did not finish loading within ${seconds(pageTimeout)} ("pageTimeout").`
+    `${address(url)} did not finish loading within ${seconds(pageTimeout)} ("pageTimeout").`,
+    { url, answered }
   );
 }
 
-function unreachable(url: string, detail: string): PageLoadError {
-  return new PageLoadError('failed', `${address(url)} could not be loaded: ${detail}`);
+function unreachable(url: string, detail: string, answered: boolean): PageLoadError {
+  return new PageLoadError('failed', `${address(url)} could not be loaded: ${detail}`, { url, answered });
 }
 
 /**

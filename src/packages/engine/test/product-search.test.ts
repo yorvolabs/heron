@@ -19,14 +19,14 @@ it('visits each category once when none has products', { timeout: 30_000 }, asyn
   try {
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
-    const plan = { selectors: shopware66Recipe.selectors, timeout: 500, pageTimeout: 2_000 };
+    const plan = { selectors: shopware66Recipe.selectors, customSelectors: [], timeout: 500, pageTimeout: 2_000 };
     const adapter = new ShopwareAdapter(page, {
       plan: plan as unknown as ExecutionPlan,
       screenshotDir: '',
     });
 
     const step = { type: 'clickProduct', retryable: true } as const;
-    const result = await new StepExecutor(adapter, plan.timeout, false).execute(step, {}, 0);
+    const result = await new StepExecutor(adapter, false, { pageLoaded: true }).execute(step, {}, 0);
 
     expect(result.error).toContain('No products found on the homepage or in 2 categories.');
     expect(visits).toEqual(['/', '/a', '/b']);

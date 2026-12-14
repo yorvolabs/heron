@@ -28,6 +28,7 @@ const shopware = () =>
   new ShopwareAdapter(page, {
     plan: {
       selectors: shopware66Recipe.selectors,
+      customSelectors: [],
       timeout: 500,
       pageTimeout: 800,
     } as unknown as ExecutionPlan,
@@ -204,6 +205,16 @@ describe('clickToPage', () => {
     };
     await page.goto(base);
     await expect(click()).rejects.toMatchObject({ name: 'NoPageOpenedError' });
+  });
+
+  it("does not call another host's error the store's", async () => {
+    const other = base.replace('127.0.0.1', 'localhost');
+    routes = { '/': html(`<a id="go" href="${other}/pay">go</a>`), '/pay': html('broken', 502) };
+    await page.goto(base);
+    await expect(click()).rejects.toMatchObject({
+      message: `${other}/pay answered 502.`,
+      details: { status: 502, elsewhere: true },
+    });
   });
 
   it('reports a missing element as such', async () => {

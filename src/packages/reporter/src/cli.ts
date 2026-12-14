@@ -10,6 +10,10 @@ function formatDuration(ms: number): string {
   return `${(ms / 1000).toFixed(1)} s`;
 }
 
+/** A page slower than this is worth a mention, even when the checkout worked. */
+const SLOW_PAGE_MS = 5_000;
+const MAX_ALSO_SEEN = 5;
+
 function scenarioIcon(result: ScenarioResult): string {
   if (result.status === 'pass') return PASS;
   if (result.status === 'fail') return FAIL;
@@ -24,9 +28,43 @@ function printFailedSteps(steps: StepResult[]): void {
     if (s.error) {
       console.log(chalk.dim(`        ${s.error}`));
     }
+    if (s.advice) console.log(`        ${s.advice}`);
+    for (const line of s.evidence ?? []) {
+      console.log(chalk.dim(`        ${line}`));
+    }
     if (s.screenshotPath) {
       console.log(chalk.dim(`        Screenshot: ${s.screenshotPath}`));
     }
+  }
+}
+
+function isFlaky(result: ScenarioResult): boolean {
+  return result.steps.some((s) => s.status === 'pass' && s.earlierErrors !== undefined);
+}
+
+/** Things that deserve a look, whether or not the scenario passed. */
+function printRemarks(result: ScenarioResult): void {
+  for (const s of result.steps) {
+    if (s.status !== 'pass' || s.earlierErrors === undefined) continue;
+    const times = s.earlierErrors.length + 1;
+    console.log(chalk.yellow(`     └─ Step ${s.step.type} passed only on attempt ${times}. Before that:`));
+    for (const error of new Set(s.earlierErrors)) console.log(chalk.dim(`        ${error}`));
+  }
+  const { slowestPage } = result;
+  if (result.status === 'pass' && slowestPage !== undefined && slowestPage.duration > SLOW_PAGE_MS) {
+    console.log(
+      chalk.yellow(`     └─ Slowest page: ${slowestPage.address} took ${formatDuration(slowestPage.duration)}`)
+    );
+  }
+  const errors = result.steps.map((s) => s.error ?? '').join('\n');
+  // A request can fail in one step and be the reason why the next one fails.
+  const isNew = (line: string) => !errors.includes(`${line.split(' ')[0]} `);
+  const alsoSeen = [...new Set(result.steps.flatMap((s) => s.alsoSeen ?? []))].filter(isNew);
+  if (alsoSeen.length > 0) {
+    console.log(chalk.dim('     └─ Also seen in the background:'));
+    for (const line of alsoSeen.slice(0, MAX_ALSO_SEEN)) console.log(chalk.dim(`        ${line}`));
+    const more = alsoSeen.length - MAX_ALSO_SEEN;
+    if (more > 0) console.log(chalk.dim(`        and ${more} more`));
   }
 }
 
@@ -67,19 +105,23 @@ export function printRunResult(result: RunResult): void {
       scenario.status === 'skip' ? chalk.dim('skipped') : formatDuration(scenario.duration);
     const withheld = scenario.orderWithheldOn !== undefined;
     const tag =
-      (scenario.status === 'fail' ? chalk.red('  [FAILED]') : '') +
+      (scenario.status === 'fail' ? chalk.red(`  [FAILED: ${scenario.cause ?? 'unclear'}]`) : '') +
+      (scenario.status === 'pass' && isFlaky(scenario) ? chalk.yellow('  [FLAKY]') : '') +
       (withheld ? chalk.yellow('  Order not placed') : '');
     console.log(`  ${icon}  ${name}  ${chalk.dim(duration)}${tag}`);
     if (scenario.status === 'fail') {
       printFailedSteps(scenario.steps);
     }
     printOrderNotice(scenario);
+    printRemarks(scenario);
   }
 
   console.log(`  ${LINE}`);
 
   const summary: string[] = [];
   if (result.passed) summary.push(chalk.green(`${result.passed} passed`));
+  const flaky = result.scenarios.filter((s) => s.status === 'pass' && isFlaky(s)).length;
+  if (flaky) summary.push(chalk.yellow(`${flaky} flaky`));
   if (result.failed) summary.push(chalk.red(`${result.failed} failed`));
   if (result.skipped) summary.push(chalk.gray(`${result.skipped} skipped`));
   if (result.scenarios.some((s) => s.orderWithheldOn !== undefined)) {
