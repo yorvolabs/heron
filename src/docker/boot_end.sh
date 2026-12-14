@@ -41,7 +41,8 @@ api_post() {
 
 log "Waiting for Shopware storefront to respond..."
 for i in $(seq 1 60); do
-  if curl -sf http://localhost/ > /dev/null 2>&1; then
+  # Shopware 6.7 rejects requests for a domain it doesn't know, such as localhost.
+  if curl -sf -H "Host: $SHOP_DOMAIN" http://localhost/ > /dev/null 2>&1; then
     log "Shopware is up."
     break
   fi

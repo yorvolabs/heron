@@ -35,7 +35,7 @@ services:
     environment:
       SHOP_DOMAIN: shopware66
     healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost/"]
+      test: ["CMD", "curl", "-sf", "-H", "Host: shopware66", "http://localhost/"]
       interval: 10s
       timeout: 5s
       retries: 18
@@ -53,7 +53,7 @@ services:
     environment:
       SHOP_DOMAIN: shopware67
     healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost/"]
+      test: ["CMD", "curl", "-sf", "-H", "Host: shopware67", "http://localhost/"]
       interval: 10s
       timeout: 5s
       retries: 18
