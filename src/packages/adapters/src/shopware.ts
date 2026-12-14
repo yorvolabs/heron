@@ -18,7 +18,6 @@ export class NoProductsError extends Error {
 }
 
 const CART_TIMEOUT_MS = 5_000;
-const OPENING_CART = 'opening the cart';
 
 /**
  * Adding to the cart sends one request, whose redirect opens the cart drawer, and then one for the
@@ -247,14 +246,11 @@ export class ShopwareAdapter implements AdapterInterface {
     );
     if (alreadyOpen) return;
 
-    // A drawer that failed to load still covers the cart icon, so clicking that can't work.
-    const error = this.drawer && requestError(this.drawer, OPENING_CART);
-    if (error && error.reason !== 'timeout') throw error;
     try {
       await this.page.locator(this.sel('cart_icon')).click();
       await checkoutBtn.waitFor({ state: 'visible' });
     } catch (err: unknown) {
-      throw (this.drawer && requestError(this.drawer, OPENING_CART)) ?? err;
+      throw (this.drawer && requestError(this.drawer, 'opening the cart')) ?? err;
     }
   }
 

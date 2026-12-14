@@ -94,12 +94,27 @@ export class RequestWatch {
     this.page.off('requestfailed', this.onFailed);
   }
 
-  /** The first request that went wrong, or else the first one without an answer. */
+  /**
+   * The first request that went wrong, or else the first one without an answer. When the page asked
+   * for the same address again, only the latest answer counts: the earlier one may be made good.
+   */
   problem(): { url: string; status?: number; failure?: string } | undefined {
-    const wrong = this.requests.find((r) => (this.responses.get(r) ?? 0) >= 400 || this.failures.has(r));
-    const found = wrong ?? this.requests.find((r) => !this.responses.has(r));
+    const latest = new Map<string, Request>();
+    for (const request of this.requests) {
+      const first = this.firstOf(request);
+      latest.set(new URL(first.url()).pathname, first);
+    }
+    const current = this.requests.filter((r) => [...latest.values()].includes(this.firstOf(r)));
+    const wrong = current.find((r) => (this.responses.get(r) ?? 0) >= 400 || this.failures.has(r));
+    const found = wrong ?? current.find((r) => !this.responses.has(r));
     if (!found) return undefined;
     return { url: found.url(), status: this.responses.get(found), failure: this.failures.get(found) };
+  }
+
+  /** Where a chain of redirects began, as far as this watch follows it. */
+  private firstOf(request: Request): Request {
+    const from = request.redirectedFrom();
+    return from !== null && this.requests.includes(from) ? this.firstOf(from) : request;
   }
 
   private readonly onRequest = (request: Request): void => {

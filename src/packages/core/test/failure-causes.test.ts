@@ -153,6 +153,60 @@ describe('the cart drawer', { timeout: 30_000 }, () => {
   });
 });
 
+describe('a cart drawer that the cart icon can still open', { timeout: 30_000 }, () => {
+  beforeEach(() => {
+    routes['/checkout/line-item/add'] = (res) => void res.writeHead(302, { location: '/checkout/offcanvas' }).end();
+  });
+
+  // As in Shopware: adding the product redirects to the drawer, and the icon asks for it directly.
+  const page = html(`
+    <span class="header-cart-badge"></span>
+    <form id="productDetailPageBuyProductForm"><button type="button" class="btn-buy">Buy</button></form>
+    <button type="button" class="header-cart-btn">Cart</button>
+    <div id="drawer"></div>
+    <script>
+      const open = async (address) => {
+        const answer = await fetch(address);
+        if (answer.ok) document.querySelector('#drawer').innerHTML = await answer.text();
+      };
+      document.querySelector('.header-cart-btn').onclick = () => open('/checkout/offcanvas');
+      document.querySelector('.btn-buy').onclick = () => {
+        document.querySelector('.header-cart-badge').textContent = '1';
+        open('/checkout/line-item/add');
+      };
+    </script>`);
+  const inTurn = (...answers: Answer[]): Answer => {
+    let i = 0;
+    return (res) => answers[Math.min(i++, answers.length - 1)]!(res);
+  };
+  const full = html('<a class="begin-checkout-btn" href="/checkout/register">Checkout</a>');
+
+  it.each([
+    ['answered 500', html('', 500)],
+    ['never answered', never],
+  ])('goes on when only the first request %s', async (_, first) => {
+    routes['/product'] = page;
+    routes['/checkout/offcanvas'] = inTurn(first, full);
+    const { scenario } = await check();
+    expect(scenario.steps.find((s) => s.step.type === 'openCart')?.status).toBe('pass');
+  });
+
+  it.each([
+    ['answered 500', html('', 500)],
+    ['never answered', never],
+  ])('goes by the latest request when the first one %s', async (_, first) => {
+    routes['/product'] = page;
+    routes['/checkout/offcanvas'] = inTurn(first, html('empty'));
+    expect(await check()).toMatchObject({ step: 'openCart', cause: 'unclear', exitCode: 1 });
+  });
+
+  it('goes by the latest request when that one fails', async () => {
+    routes['/product'] = page;
+    routes['/checkout/offcanvas'] = inTurn(html('empty'), html('', 500));
+    expect(await check()).toMatchObject({ step: 'openCart', cause: 'store', exitCode: 1 });
+  });
+});
+
 describe('a wrong selector', { timeout: 30_000 }, () => {
   it('is not blamed on a broken widget', async () => {
     routes['/product'] = product(`fetch('/widgets/recommendations');`);

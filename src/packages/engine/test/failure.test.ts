@@ -12,8 +12,11 @@ it.each([
   expect(explain(err, { pageLoaded: true }).cause).toBe('unclear');
 });
 
-it("never blames the store for another host's error", () => {
-  const err = new PageLoadError('status', '', { url, status: 502, answered: true, elsewhere: true });
+it.each([
+  ['error', new PageLoadError('status', '', { url, status: 502, answered: true, elsewhere: true })],
+  ['delay', new PageLoadError('timeout', '', { url, answered: false, elsewhere: true })],
+  ['lost connection', new PageLoadError('failed', '', { url, answered: false, elsewhere: true })],
+])("never blames the store for another host's %s", (_, err) => {
   expect(explain(err, { pageLoaded: true }).cause).toBe('unclear');
 });
 

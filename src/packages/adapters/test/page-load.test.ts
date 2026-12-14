@@ -207,6 +207,16 @@ describe('clickToPage', () => {
     await expect(click()).rejects.toMatchObject({ name: 'NoPageOpenedError' });
   });
 
+  it.each([
+    ['never answers', () => {}, 'timeout'],
+    ['drops the connection', (res: ServerResponse) => void res.destroy(), 'failed'],
+  ] as const)("knows that another host isn't the store when it %s", async (_, answer, reason) => {
+    const other = base.replace('127.0.0.1', 'localhost');
+    routes = { '/': html(`<a id="go" href="${other}/pay">go</a>`), '/pay': answer };
+    await page.goto(base);
+    await expect(click({ pageTimeout: 800 })).rejects.toMatchObject({ reason, details: { elsewhere: true } });
+  });
+
   it("does not call another host's error the store's", async () => {
     const other = base.replace('127.0.0.1', 'localhost');
     routes = { '/': html(`<a id="go" href="${other}/pay">go</a>`), '/pay': html('broken', 502) };
