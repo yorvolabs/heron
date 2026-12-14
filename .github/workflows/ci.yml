@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 defaults:
@@ -60,7 +60,22 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The pull request merged into main, and main itself to compare it with.
+          fetch-depth: 2
+      # Steps are skipped rather than the job, because a required check has to report a result.
+      - name: Look for changes other than documentation
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          # If the list can't be read, the store is checked.
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD) || files=''
+          echo "$files"
+          if [ -n "$files" ] && ! grep -qvE '\.md$' <<< "$files"; then
+            echo "Only documentation changed, so the store isn't checked."
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Checkouts, breakages, order permission
+        if: steps.changes.outputs.docs_only != 'true'
         env:
           STORE: 6${{ matrix.minor }}
           CHECKOUTS: ${{ inputs.checkouts || 1 }}
