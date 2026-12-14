@@ -6,9 +6,6 @@
 #   - Invoice payment method
 #   - Standard shipping method
 #   - Built-in Shopware cookie consent banner
-#
-# Published to Docker Hub as: yorvolabs/heron-shopware:6.6
-# Rebuilt when a new Shopware 6.6 patch is released.
 
 FROM dockware/play:6.6.10.6
 

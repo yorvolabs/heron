@@ -70,7 +70,7 @@ PAYMENT_METHOD_ID=$(api_get "payment-method?filter[active]=true" | jq -r '.data[
 if [ "$SALES_CHANNEL_ID" = "null" ] || [ -z "$SALES_CHANNEL_ID" ]; then
   log "WARNING: Could not determine sales channel ID. Skipping customer creation."
 else
-  # ─── Create Heron test customer (needed for Phase 2 login/registered checkout) ──
+  # ─── Create Heron test customer ──
   EXISTING=$(api_get "customer?filter[email]=heron@example.com" | jq -r '.total')
   if [ "$EXISTING" = "0" ] || [ -z "$EXISTING" ]; then
     log "Creating test customer heron@example.com..."
@@ -108,7 +108,7 @@ else
   fi
 fi
 
-# ─── Verify Invoice payment is enabled (Phase 1 requirement) ─────────────────
+# ─── Verify Invoice payment is enabled ─────────────────
 
 INVOICE_COUNT=$(api_get "payment-method?filter[handlerIdentifier][like]=%InvoicePayment%&filter[active]=true" \
   | jq -r '.total // 0')
