@@ -1,0 +1,63 @@
+services:
+
+  # ── Heron development / CI container ────────────────────────────────────────
+  # Build/typecheck (no Shopware needed):
+  #   docker compose run --rm heron npm run build
+  #   docker compose run --rm heron npm run typecheck
+  #
+  # Run against Shopware (start shopware66 or shopware67 first):
+  #   docker compose up -d shopware66
+  #   docker compose run --rm -e HERON_BASE_URL=http://shopware66 heron \
+  #     node packages/cli/dist/index.js run
+  heron:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    volumes:
+      - .:/app
+      - heron_node_modules:/app/node_modules
+    working_dir: /app
+    environment:
+      HERON_BASE_URL: ${HERON_BASE_URL:-}
+      HERON_AUTH_USERNAME: ${HERON_AUTH_USERNAME:-}
+      HERON_AUTH_PASSWORD: ${HERON_AUTH_PASSWORD:-}
+
+  # ── Shopware 6.6 test instance ───────────────────────────────────────────────
+  # Access from host:        http://localhost:8066
+  # Access from heron container: http://shopware66
+  shopware66:
+    build:
+      context: ./docker
+      dockerfile: shopware66/Dockerfile
+    ports:
+      - "8066:80"
+    environment:
+      SHOP_DOMAIN: shopware66
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost/"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
+
+  # ── Shopware 6.7 test instance ───────────────────────────────────────────────
+  # Access from host:        http://localhost:8067
+  # Access from heron container: http://shopware67
+  shopware67:
+    build:
+      context: ./docker
+      dockerfile: shopware67/Dockerfile
+    ports:
+      - "8067:80"
+    environment:
+      SHOP_DOMAIN: shopware67
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost/"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
+
+volumes:
+  heron_node_modules:

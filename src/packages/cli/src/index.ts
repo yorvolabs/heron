@@ -1,0 +1,30 @@
+import { Command } from 'commander';
+import { runInit } from './commands/init.js';
+import { runCommand } from './commands/run.js';
+
+const program = new Command();
+
+program
+  .name('heron')
+  .description('Deployment validation CLI for Shopware')
+  .version('0.1.0');
+
+program
+  .command('init')
+  .description('Scaffold a heron.yml config file')
+  .option('--platform <platform>', 'Target platform', 'shopware')
+  .option('--force', 'Overwrite existing heron.yml', false)
+  .action((opts) => runInit(opts));
+
+program
+  .command('run')
+  .description('Run validation scenarios')
+  .option('-c, --config <path>', 'Path to config file', './heron.yml')
+  .option('--headed', 'Run browser in headed mode', false)
+  .option('--bail', 'Stop after first failure', false)
+  .option('--timeout <ms>', 'Step timeout in milliseconds')
+  .option('--no-screenshot', 'Disable screenshots on failure')
+  .option('--output <dir>', 'Report output directory', './heron-report')
+  .action((opts) => runCommand(opts));
+
+program.parse(process.argv);

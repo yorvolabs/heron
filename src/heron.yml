@@ -1,0 +1,23 @@
+# Heron configuration for the Docker test environment.
+# Used by Heron's own CI pipeline and local contributor testing.
+#
+# Shopware instances: docker compose up -d shopware66 shopware67
+# Run:                docker compose run --rm heron node packages/cli/dist/index.js run
+
+extends: shopware
+baseUrl: http://shopware66
+
+# Switch to shopware67 to test against Shopware 6.7:
+# extends: shopware67
+# baseUrl: http://shopware67
+
+auth:
+  username: heron@example.com
+  password: HeronTest1!
+
+checkout:
+  paymentMethod: Invoice
+  shippingMethod: Standard
+
+scenarios:
+  - guest_checkout

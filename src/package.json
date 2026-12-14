@@ -1,0 +1,21 @@
+{
+  "name": "heron",
+  "private": true,
+  "workspaces": [
+    "packages/recipes",
+    "packages/adapters",
+    "packages/engine",
+    "packages/core",
+    "packages/reporter",
+    "packages/cli"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "dev": "npm run dev --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "clean": "npm run clean --workspaces --if-present && rm -rf node_modules"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
