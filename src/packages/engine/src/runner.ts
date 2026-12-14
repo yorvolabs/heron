@@ -1,8 +1,10 @@
 import { join } from 'path';
 import { chromium } from '@playwright/test';
-import type { ExecutionPlan, Scenario, ScenarioResult, StepResult } from '@heron/recipes';
+import type { ExecutionPlan, Scenario, ScenarioResult } from '@heron/recipes';
 import { ShopwareAdapter } from '@heron/adapters';
 import { StepExecutor } from './executor.js';
+import { OrderGuard } from './order-guard.js';
+import { runSteps } from './scenario.js';
 
 export interface ScenarioRunnerOptions {
   plan: ExecutionPlan;
@@ -43,45 +45,27 @@ export class ScenarioRunner {
   private async runScenario(scenario: Scenario): Promise<ScenarioResult> {
     const screenshotDir = join(this.outputDir, 'screenshots');
     const browser = await chromium.launch({ headless: !this.headed });
-    const context = await browser.newContext({ baseURL: this.plan.baseUrl });
-    const page = await context.newPage();
-    page.setDefaultTimeout(this.plan.timeout);
-
-    const adapter = new ShopwareAdapter(page, { plan: this.plan, screenshotDir });
-    const executor = new StepExecutor(adapter, this.plan.timeout, this.plan.screenshot);
-
-    const stepResults: StepResult[] = [];
-    const start = Date.now();
-
     try {
-      // Patch navigate step: inject baseUrl when no explicit URL is set.
-      const steps = scenario.steps.map((s) =>
-        s.type === 'navigate' && !s.url ? { ...s, url: this.plan.baseUrl } : s
+      const context = await browser.newContext({
+        baseURL: this.plan.baseUrl,
+        // Requests made by a service worker would bypass the order guard.
+        serviceWorkers: 'block',
+      });
+      // On the context and before the first page, so that no tab can escape it.
+      const guard = new OrderGuard(this.plan.placeRealOrdersOn);
+      await context.route(
+        (url) => ShopwareAdapter.isOrderRequest(url),
+        (route) => (guard.handleRequest(route.request().url()) ? route.continue() : route.abort())
       );
 
-      for (let i = 0; i < steps.length; i++) {
-        const result = await executor.execute(steps[i]!, this.plan.auth, i);
-        stepResults.push(result);
-
-        if (result.status === 'fail' && !this.plan.continueOnFailure) {
-          // Mark remaining steps as skipped.
-          for (let j = i + 1; j < steps.length; j++) {
-            stepResults.push({ step: steps[j]!, status: 'skip', duration: 0 });
-          }
-          break;
-        }
-      }
+      const page = await context.newPage();
+      page.setDefaultTimeout(this.plan.timeout);
+      const adapter = new ShopwareAdapter(page, { plan: this.plan, screenshotDir });
+      const executor = new StepExecutor(adapter, this.plan.timeout, this.plan.screenshot);
+      return await runSteps(scenario, { plan: this.plan, adapter, executor, guard });
     } finally {
       await browser.close();
     }
-
-    const failed = stepResults.some((r) => r.status === 'fail');
-    return {
-      scenario,
-      status: failed ? 'fail' : 'pass',
-      duration: Date.now() - start,
-      steps: stepResults,
-    };
   }
 
   private skippedResult(scenario: Scenario): ScenarioResult {
@@ -90,6 +74,8 @@ export class ScenarioRunner {
       status: 'skip',
       duration: 0,
       steps: scenario.steps.map((s) => ({ step: s, status: 'skip', duration: 0 })),
+      order: 'not-sent',
+      customer: 'not-created',
     };
   }
 }

@@ -188,12 +188,26 @@ export class ShopwareAdapter implements AdapterInterface {
     );
   }
 
-  async placeOrder(): Promise<void> {
+  currentUrl(): string {
+    return this.page.url();
+  }
+
+  /** Covers sales channels under a path (/de/checkout/order) and the Store API as well. */
+  static isOrderRequest(url: URL): boolean {
+    return /\/checkout\/order\/?$/i.test(url.pathname);
+  }
+
+  async checkOrderReady(): Promise<void> {
     const confirmBtn = this.page.locator(this.sel('place_order'));
     await confirmBtn.waitFor({ state: 'visible' });
     const terms = this.page.locator(this.sel('terms'));
     if ((await terms.count()) > 0) await terms.check();
-    await confirmBtn.click();
+    if (!(await confirmBtn.isEnabled())) throw new Error('The order button is disabled.');
+  }
+
+  async placeOrder(): Promise<void> {
+    await this.checkOrderReady();
+    await this.page.locator(this.sel('place_order')).click();
   }
 
   async assertOrderConfirmation(): Promise<void> {

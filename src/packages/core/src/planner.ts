@@ -1,5 +1,5 @@
 import type { HeronConfig, ExecutionPlan, Recipe, Scenario } from '@heron/recipes';
-import { mergeConfig } from '@heron/recipes';
+import { mergeConfig, parseOrderHosts } from '@heron/recipes';
 
 export function buildExecutionPlan(config: HeronConfig, recipe: Recipe): ExecutionPlan {
   const { selectors } = mergeConfig(recipe, config);
@@ -35,5 +35,6 @@ export function buildExecutionPlan(config: HeronConfig, recipe: Recipe): Executi
     continueOnFailure: config.continueOnFailure ?? false,
     selectors,
     productUrl: config.productUrl,
+    placeRealOrdersOn: parseOrderHosts(config.placeRealOrdersOn),
   };
 }

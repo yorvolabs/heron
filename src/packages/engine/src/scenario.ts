@@ -1,0 +1,92 @@
+import { STEP_EFFECTS } from '@heron/recipes';
+import type {
+  AdapterInterface,
+  ExecutionPlan,
+  Scenario,
+  ScenarioResult,
+  StepResult,
+} from '@heron/recipes';
+import type { StepExecutor } from './executor.js';
+import { hostName, type OrderGuard } from './order-guard.js';
+
+export interface ScenarioContext {
+  plan: ExecutionPlan;
+  adapter: AdapterInterface;
+  executor: StepExecutor;
+  guard: OrderGuard;
+}
+
+/** Runs a scenario's steps in an open page. */
+export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promise<ScenarioResult> {
+  const { plan, adapter, executor, guard } = ctx;
+  const start = Date.now();
+  const results: StepResult[] = [];
+  let orderWithheldOn: string | undefined;
+
+  const steps = scenario.steps.map((s) =>
+    s.type === 'navigate' && !s.url ? { ...s, url: plan.baseUrl } : s
+  );
+
+  for (const [i, step] of steps.entries()) {
+    if (STEP_EFFECTS[step.type] === 'order') {
+      // Never order on top of a failure, even when the run continues after failed steps.
+      // A blocked request counts as one, although no step has failed yet.
+      if (guard.blockedReason !== undefined || results.some((r) => r.status === 'fail')) break;
+
+      // The page's own address decides, because the store may have redirected to another host.
+      const pageUrl = adapter.currentUrl();
+      if (!guard.allows(pageUrl)) {
+        if (guard.allows(plan.baseUrl)) {
+          // The user expects an order here, so passing without one would hide the problem.
+          const error =
+            `Orders are allowed on ${hostName(plan.baseUrl)}, but the store redirected to ` +
+            `${hostName(pageUrl)}, which isn't in "placeRealOrdersOn". No order was placed.`;
+          results.push({ step, status: 'fail', duration: 0, error });
+        } else {
+          const ready = await executor.checkOrderReady(step, i);
+          results.push(ready.status === 'fail' ? ready : { ...ready, status: 'skip' });
+          if (ready.status === 'pass') orderWithheldOn = hostName(pageUrl);
+        }
+        break;
+      }
+      guard.beginOrderStep();
+    }
+
+    const result = await executor.execute(step, plan.auth, i);
+    results.push(result);
+    if (result.status === 'fail' && !plan.continueOnFailure) break;
+  }
+
+  // Before a blocked request can turn the confirmation step into a failure.
+  const confirmed = results.some(
+    (r) => r.step.type === 'assertOrderConfirmation' && r.status === 'pass'
+  );
+
+  if (guard.blockedReason !== undefined) {
+    // The page breaks after a blocked request, so a later step's own error would mislead.
+    const failed = results.findIndex((r) => r.status === 'fail');
+    const at = failed === -1 ? results.length - 1 : failed;
+    results[at] = { ...results[at]!, status: 'fail', error: guard.blockedReason };
+    orderWithheldOn = undefined;
+  }
+
+  for (const step of steps.slice(results.length)) {
+    results.push({ step, status: 'skip', duration: 0 });
+  }
+
+  const customerStep = results.find((r) => STEP_EFFECTS[r.step.type] === 'customer');
+  return {
+    scenario,
+    status: results.some((r) => r.status === 'fail') ? 'fail' : 'pass',
+    duration: Date.now() - start,
+    steps: results,
+    order: confirmed ? 'confirmed' : guard.requestSent ? 'sent' : 'not-sent',
+    ...(orderWithheldOn !== undefined && { orderWithheldOn }),
+    customer:
+      customerStep === undefined || customerStep.status === 'skip'
+        ? 'not-created'
+        : customerStep.status === 'pass'
+          ? 'created'
+          : 'possible',
+  };
+}

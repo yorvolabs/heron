@@ -31,6 +31,8 @@ export interface HeronConfig {
   screenshot?: boolean;
   continueOnFailure?: boolean;
   productUrl?: string;
+  /** Exact hosts where Heron may place real orders. Default: none. */
+  placeRealOrdersOn?: string[];
 }
 
 // ─── Recipe ───────────────────────────────────────────────────────────────────
@@ -96,6 +98,8 @@ export interface ExecutionPlan {
   continueOnFailure: boolean;
   selectors: Record<string, string>;
   productUrl?: string;
+  /** Parsed by `parseOrderHosts`. */
+  placeRealOrdersOn: string[];
 }
 
 // ─── Results ──────────────────────────────────────────────────────────────────
@@ -115,6 +119,12 @@ export interface ScenarioResult {
   status: StepStatus;
   duration: number;
   steps: StepResult[];
+  /** 'sent' without 'confirmed' means an order may exist in the store. */
+  order: 'not-sent' | 'sent' | 'confirmed';
+  /** Set when the run stopped before the order because this host isn't in `placeRealOrdersOn`. */
+  orderWithheldOn?: string;
+  /** A guest customer in the store. 'possible' means the address step failed on the way. */
+  customer: 'not-created' | 'possible' | 'created';
 }
 
 export interface RunResult {
@@ -135,6 +145,9 @@ export interface AdapterContext {
 }
 
 export interface AdapterInterface {
+  currentUrl(): string;
+  /** Checks that an order could be placed, without placing it. */
+  checkOrderReady(): Promise<void>;
   navigate(url: string): Promise<void>;
   clickProduct(): Promise<void>;
   addToCart(): Promise<void>;

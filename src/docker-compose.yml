@@ -10,7 +10,10 @@ services:
   #   docker compose run --rm -e HERON_BASE_URL=http://shopware66 heron \
   #     node packages/cli/dist/index.js run
   heron:
+    labels: &labels
+      org.yorvolabs.project: heron
     build:
+      labels: *labels
       context: .
       dockerfile: Dockerfile
       target: dev
@@ -27,7 +30,9 @@ services:
   # Access from host:        http://localhost:8066
   # Access from heron container: http://shopware66
   shopware66:
+    labels: *labels
     build:
+      labels: *labels
       context: ./docker
       dockerfile: shopware66/Dockerfile
     ports:
@@ -45,7 +50,9 @@ services:
   # Access from host:        http://localhost:8067
   # Access from heron container: http://shopware67
   shopware67:
+    labels: *labels
     build:
+      labels: *labels
       context: ./docker
       dockerfile: shopware67/Dockerfile
     ports:
@@ -59,5 +66,10 @@ services:
       retries: 18
       start_period: 90s
 
+networks:
+  default:
+    labels: *labels
+
 volumes:
   heron_node_modules:
+    labels: *labels

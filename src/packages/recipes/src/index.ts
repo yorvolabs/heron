@@ -4,3 +4,4 @@ export * from './shopware.js';
 export * from './shopware66.js';
 export * from './shopware67.js';
 export * from './merge.js';
+export * from './orders.js';
