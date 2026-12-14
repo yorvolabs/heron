@@ -1,0 +1,13 @@
+version: 2
+# Minor and patch updates come together once a week, and major ones one by one, as they may need
+# changes. A new version waits a week first.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
