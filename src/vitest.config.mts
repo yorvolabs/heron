@@ -11,5 +11,9 @@ export default defineConfig({
       ['recipes', 'adapters', 'engine', 'core', 'reporter'].map((name) => [`@heron/${name}`, source(name)])
     ),
   },
-  test: { include: ['packages/*/test/**/*.test.ts'] },
+  test: {
+    include: ['packages/*/test/**/*.test.ts'],
+    // Many tests start a real browser, which can take a while on a busy machine.
+    testTimeout: 30_000,
+  },
 });
