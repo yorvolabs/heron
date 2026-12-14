@@ -29,7 +29,10 @@ export interface HeronConfig {
   environments?: Record<string, HeronEnvironment>;
   scenarios?: string[];
   selectors?: Record<string, string>;
+  /** Milliseconds to wait for an element. Default: 10000. */
   timeout?: number;
+  /** Milliseconds a page may take to load. Default: 30000. */
+  pageTimeout?: number;
   screenshot?: boolean;
   continueOnFailure?: boolean;
   productUrl?: string;
@@ -96,6 +99,7 @@ export interface ExecutionPlan {
   checkout: HeronCheckout;
   scenarios: Scenario[];
   timeout: number;
+  pageTimeout: number;
   screenshot: boolean;
   continueOnFailure: boolean;
   selectors: Record<string, string>;

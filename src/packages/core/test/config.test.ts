@@ -117,3 +117,29 @@ describe('extends', () => {
     );
   });
 });
+
+describe('time limits', () => {
+  it('default to 10 s for elements and 30 s for pages', () => {
+    const plan = buildExecutionPlan(load(''), shopware66Recipe);
+    expect(plan).toMatchObject({ timeout: 10_000, pageTimeout: 30_000 });
+  });
+
+  it('can be set', () => {
+    const plan = buildExecutionPlan(load('timeout: 5000\npageTimeout: 60000'), shopware66Recipe);
+    expect(plan).toMatchObject({ timeout: 5_000, pageTimeout: 60_000 });
+  });
+
+  describe.each(['timeout', 'pageTimeout'])('%s', (key) => {
+    it.each(['0', '-1', '.nan', '.inf', '2147483648', '10s', '"5000"', '1_000', '', '[5000]'])(
+      'refuses %s',
+      (value) => {
+        expect(() => buildExecutionPlan(load(`${key}: ${value}`), shopware66Recipe)).toThrow(
+          expect.objectContaining({
+            code: 'CONFIG_INVALID',
+            message: expect.stringContaining(`"${key}"`),
+          })
+        );
+      }
+    );
+  });
+});

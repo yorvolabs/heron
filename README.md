@@ -31,6 +31,17 @@ Shopware can delete guest customers without orders by itself. The setting is `co
 
 If the store uses double opt-in for guest orders, Shopware sends an email to that address.
 
+## Time limits
+
+| Key in `heron.yml` | Applies to | Default |
+|---|---|---|
+| `timeout` | Finding and clicking an element | 10000 (10 s) |
+| `pageTimeout` | Loading a page | 30000 (30 s) |
+
+Both are in milliseconds. `--timeout` overrides `timeout` for one run.
+
+A page that answers with an error, such as 404 or 500, fails the step at once. Product categories are the exception: Heron skips one that answers 4xx and tries the next.
+
 ## Exit codes
 
 | Code | Meaning |

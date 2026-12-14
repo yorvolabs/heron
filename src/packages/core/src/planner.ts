@@ -30,11 +30,24 @@ export function buildExecutionPlan(config: HeronConfig, recipe: Recipe): Executi
     auth: config.auth ?? {},
     checkout: config.checkout ?? {},
     scenarios,
-    timeout: config.timeout ?? 10_000,
+    timeout: milliseconds('timeout', config.timeout, 10_000),
+    pageTimeout: milliseconds('pageTimeout', config.pageTimeout, 30_000),
     screenshot: config.screenshot !== false,
     continueOnFailure: config.continueOnFailure ?? false,
     selectors,
     productUrl: config.productUrl,
     placeRealOrdersOn: parseOrderHosts(config.placeRealOrdersOn),
   };
+}
+
+/** Timers can't hold more than this, and would fire at once. */
+const MAX_MILLISECONDS = 2 ** 31 - 1;
+
+function milliseconds(key: string, value: unknown, fallback: number): number {
+  if (value === undefined) return fallback;
+  if (typeof value === 'number' && value > 0 && value <= MAX_MILLISECONDS) return value;
+  throw Object.assign(
+    new Error(`"${key}" must be a number of milliseconds above 0, such as ${fallback}.`),
+    { code: 'CONFIG_INVALID' }
+  );
 }

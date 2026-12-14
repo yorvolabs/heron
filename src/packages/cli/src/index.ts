@@ -22,7 +22,7 @@ program
   .option('-c, --config <path>', 'Path to config file', './heron.yml')
   .option('--headed', 'Run browser in headed mode', false)
   .option('--bail', 'Stop after first failure', false)
-  .option('--timeout <ms>', 'Step timeout in milliseconds')
+  .option('--timeout <ms>', 'How long to wait for an element, in milliseconds')
   .option('--no-screenshot', 'Disable screenshots on failure')
   .option('--output <dir>', 'Report output directory', './heron-report')
   .action((opts) => runCommand(opts));

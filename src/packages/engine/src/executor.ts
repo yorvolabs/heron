@@ -1,3 +1,4 @@
+import { NoProductsError, PageLoadError } from '@heron/adapters';
 import type { Step, StepResult, AdapterInterface, HeronAuth } from '@heron/recipes';
 
 const RETRY_COUNT = 2;
@@ -5,6 +6,16 @@ const RETRY_DELAY_MS = 1_000;
 
 async function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** The page did answer, has had all the time it may take, or the store was searched completely. */
+function isFinal(err: unknown): boolean {
+  return err instanceof NoProductsError || (err instanceof PageLoadError && err.reason !== 'failed');
+}
+
+/** The browser's own messages quote addresses in full, such as https://user:password@host. */
+function withoutCredentials(text: string): string {
+  return text.replace(/(https?:\/\/)[^\s/?#"']*@/gi, '$1');
 }
 
 export class StepExecutor {
@@ -42,7 +53,8 @@ export class StepExecutor {
         await action();
         return { step, status: 'pass', duration: Date.now() - start };
       } catch (err: unknown) {
-        lastError = err instanceof Error ? err.message : String(err);
+        lastError = withoutCredentials(err instanceof Error ? err.message : String(err));
+        if (isFinal(err)) break;
         if (attempt < retries) {
           await delay(RETRY_DELAY_MS);
         }

@@ -21,6 +21,10 @@ baseUrl: https://staging.example.com
 # Skip the product search and test one product:
 # productUrl: /My-product/SKU123
 
+# How long to wait, in milliseconds, for an element and for a page to load:
+# timeout: 10000
+# pageTimeout: 30000
+
 # Which scenarios to run (leave empty to run all):
 # scenarios:
 #   - guest_checkout

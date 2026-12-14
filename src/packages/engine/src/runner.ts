@@ -60,6 +60,7 @@ export class ScenarioRunner {
 
       const page = await context.newPage();
       page.setDefaultTimeout(this.plan.timeout);
+      page.setDefaultNavigationTimeout(this.plan.pageTimeout);
       const adapter = new ShopwareAdapter(page, { plan: this.plan, screenshotDir });
       const executor = new StepExecutor(adapter, this.plan.timeout, this.plan.screenshot);
       return await runSteps(scenario, { plan: this.plan, adapter, executor, guard });
