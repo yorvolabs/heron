@@ -13,9 +13,9 @@ Heron is young and maintained by a small team, so answers can take a few days.
 |---|---|---|
 | Shopware | 6.6 and 6.7, stock storefront | 6.6.10.6 and 6.7.2.2 ([details](docs/shopware.md)) |
 | Node.js | 22 or later | 22 |
-| Operating system | Where Playwright 1.59.1's Chromium runs: Debian 11 to 13, Ubuntu up to 24.04 | Debian 12, in a container |
+| Operating system | Where Playwright 1.65.2's Chromium runs: Debian 11 to 13, Ubuntu up to 26.04 | Debian 12, in a container |
 
-On another system, such as Ubuntu 26.04, run Heron in a Debian container ([CI](docs/ci.md)). macOS and Windows aren't tested.
+On another system, run Heron in a Debian container ([CI](docs/ci.md)). Ubuntu, macOS and Windows aren't tested.
 
 ## Before you open an issue
 

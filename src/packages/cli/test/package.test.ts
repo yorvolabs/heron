@@ -35,7 +35,7 @@ describe('the published package', () => {
       chalk: '^5.6.2',
       commander: '^12.1.0',
       'js-yaml': '5.6.0',
-      playwright: '1.59.1',
+      playwright: '1.65.2',
     });
   });
 

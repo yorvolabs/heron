@@ -4,7 +4,7 @@ Heron is made to run right after a deployment, in the same pipeline: deploy, the
 
 ## What every pipeline needs
 
-1. **A Debian container** with Node.js 22, such as `node:22-bookworm-slim`. Playwright 1.59.1's Chromium runs on Debian 11 to 13 and Ubuntu up to 24.04; the container works on any runner, including Ubuntu 26.04, and as root it can install the browser's system libraries.
+1. **A Debian container** with Node.js 22, such as `node:22-bookworm-slim`. That's how Heron is tested. Playwright 1.65.2's Chromium also runs directly on Ubuntu up to 26.04, but the container works on any runner, and as root it can install the browser's system libraries.
 2. **Heron at a fixed version**, and the browser that goes with it.
 3. **The store's address**, from the file or from `HERON_BASE_URL`.
 4. **The report folder kept** when a run fails, for its screenshots. Keep it private: screenshots can show customer data.
@@ -35,7 +35,7 @@ jobs:
       - name: Install Heron and its browser
         run: |
           npm install -g @yorvolabs/heron@0.1.0-rc.1
-          npx -y playwright@1.59.1 install chromium --with-deps
+          npx -y playwright@1.65.2 install chromium --with-deps
       - name: Check the checkout
         env:
           HERON_BASE_URL: ${{ vars.STORE_URL }}
@@ -62,7 +62,7 @@ heron:
     HERON_BASE_URL: $STORE_URL
   script:
     - npm install -g @yorvolabs/heron@0.1.0-rc.1
-    - npx -y playwright@1.59.1 install chromium --with-deps
+    - npx -y playwright@1.65.2 install chromium --with-deps
     - heron run
   artifacts:
     when: on_failure
@@ -77,7 +77,7 @@ Installing the browser's system libraries takes about a minute on every run. To 
 ```dockerfile
 FROM node:22-bookworm-slim
 RUN npm install -g @yorvolabs/heron@0.1.0-rc.1 \
- && npx -y playwright@1.59.1 install chromium --with-deps
+ && npx -y playwright@1.65.2 install chromium --with-deps
 ```
 
 and run `heron run` in it. Rebuild it when you update Heron, with the Playwright version the new release names.
