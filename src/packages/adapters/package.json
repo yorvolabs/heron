@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@heron/recipes": "*",
-    "playwright": "1.59.1"
+    "playwright": "1.65.2"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
