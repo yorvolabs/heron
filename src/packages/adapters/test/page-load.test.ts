@@ -146,6 +146,9 @@ it.each([
   ['a label in German', null, 'Ihre Bestellnummer: 10042', '10042'],
   ['a hash', null, 'Order #SW10042', 'SW10042'],
   ['no digit', null, 'Thank you', undefined],
+  ['an attribute without a digit', 'pending', 'Your order number: 10042', '10042'],
+  ['control characters', '10042\u001b[2J\u0007', null, '10042'],
+  ['a long value', '1'.repeat(100), null, '1'.repeat(64)],
 ])('reads an order number from %s', (_, attribute, text, number) => {
   expect(numberIn(attribute, text)).toBe(number);
 });

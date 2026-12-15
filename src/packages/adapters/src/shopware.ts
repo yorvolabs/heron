@@ -74,14 +74,19 @@ const EXPECTED: Partial<Record<StepType, { path?: RegExp; selectors: string[] }>
   assertOrderConfirmation: { path: /\/checkout\/finish/, selectors: ['order_number', 'order_summary'] },
 };
 
+/** Characters an order number may have, so store text can't put control sequences into terminals and logs. */
+const ORDER_NUMBER_PART = /[\w#./-]+/g;
+const MAX_ORDER_NUMBER = 64;
+
 /**
  * The order number: the storefront's data-order-number attribute, or else the last word with a digit in the
- * element's text, which follows a translated label such as "Your order number: ".
+ * element's text, which follows a translated label such as "Your order number: ". Only a word with a digit counts.
  */
 export function numberIn(attribute: string | null, text: string | null): string | undefined {
-  const fromAttribute = attribute?.trim();
-  if (fromAttribute) return fromAttribute;
-  return (text ?? '').trim().split(/\s+/).reverse().find((word) => /\d/.test(word))?.replace(/^#/, '');
+  const words = (value: string | null) =>
+    (value?.match(ORDER_NUMBER_PART) ?? []).map((word) => word.replace(/^#/, '').slice(0, MAX_ORDER_NUMBER));
+  const hasDigit = (word: string) => /\d/.test(word);
+  return words(attribute).find(hasDigit) ?? words(text).reverse().find(hasDigit);
 }
 
 export class ShopwareAdapter implements AdapterInterface {
