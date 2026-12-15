@@ -5,21 +5,21 @@ This guide takes you from nothing to a first run against your store.
 ## What you need
 
 - **Node.js 22 or later.**
-- **A machine Chromium runs on.** Heron's browser comes from Playwright 1.59.1, which supports Debian 11 to 13 and Ubuntu up to 24.04. On another system, such as Ubuntu 26.04, run Heron in a Debian container, such as `node:22-bookworm-slim` (that's how Heron is tested).
+- **A machine Chromium runs on.** Heron's browser comes from Playwright 1.65.2, which supports Debian 11 to 13 and Ubuntu up to 26.04. Heron is tested in a Debian 12 container, `node:22-bookworm-slim`; on another system, run it in one.
 - **A Shopware 6.6 or 6.7 store** with the stock storefront, or a theme close to it (see [Custom themes](themes.md)). Start with a staging store: see [What the store needs](#what-the-store-needs).
 
 ## Install
 
 ```sh
 npm install -g @yorvolabs/heron
-npx -y playwright@1.59.1 install chromium --with-deps
+npx -y playwright@1.65.2 install chromium --with-deps
 heron --version
 ```
 
 The second line installs the browser. Use exactly that command:
 
 - Heron is tested with one version of Playwright and its Chromium, and runs only with that Chromium. A plain `npx playwright install` would fetch the Chromium of another Playwright version, which Heron can't start.
-- `--with-deps` also installs the system libraries Chromium needs on Linux, which takes root. Without root, have an administrator run `npx -y playwright@1.59.1 install-deps chromium` once, then run the command above without `--with-deps` as your own user.
+- `--with-deps` also installs the system libraries Chromium needs on Linux, which takes root. Without root, have an administrator run `npx -y playwright@1.65.2 install-deps chromium` once, then run the command above without `--with-deps` as your own user.
 - The browser goes into Playwright's cache (`~/.cache/ms-playwright` on Linux), shared with other Playwright projects on the machine.
 
 If the browser is missing, `heron run` exits with code 3 and prints the command to install it.

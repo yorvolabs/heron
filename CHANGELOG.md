@@ -4,6 +4,7 @@ Every release of `@yorvolabs/heron`. A release candidate (`-rc.N`) is published 
 
 ## Unreleased
 
+- **Browser:** Heron now runs with Playwright 1.65.2 and its Chromium (Chrome for Testing 159). Install the browser again: `npx -y playwright@1.65.2 install chromium --with-deps`. It also runs on Ubuntu 26.04.
 - **Documentation:** guides for getting started, configuration, orders, results, custom themes, CI and Shopware, in `docs/`; a security policy, a support page and contribution rules.
 
 ## 0.1.0-rc.1 (2026-12-15)

@@ -46,7 +46,7 @@ Heron needs Node.js 22 or later, and its own version of Chromium:
 
 ```sh
 npm install -g @yorvolabs/heron
-npx -y playwright@1.59.1 install chromium --with-deps
+npx -y playwright@1.65.2 install chromium --with-deps
 heron init --platform shopware6.7   # or shopware6.6
 ```
 
