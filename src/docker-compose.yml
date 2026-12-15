@@ -28,6 +28,8 @@ services:
       # The package ships the repository's README and LICENSE (packages/cli/scripts/prepack.mjs).
       - ../README.md:/README.md:ro
       - ../LICENSE:/LICENSE:ro
+      # The package's tests check its CHANGELOG entry.
+      - ../CHANGELOG.md:/CHANGELOG.md:ro
     working_dir: /app
     # Passed only when set: Heron refuses an empty HERON_ variable.
     environment:
