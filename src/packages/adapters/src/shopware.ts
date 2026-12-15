@@ -1,6 +1,6 @@
 import { mkdir } from 'fs/promises';
 import { join } from 'path';
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page } from 'playwright';
 import type { AdapterInterface, AdapterContext, SlowestPage, Step, StepType } from '@heron/recipes';
 import {
   address,

@@ -6,5 +6,5 @@ export default defineConfig({
   dts: true,
   sourcemap: true,
   clean: true,
-  external: ['@playwright/test', 'playwright', 'playwright-core', '@heron/adapters'],
+  external: ['playwright', 'playwright-core', '@heron/adapters'],
 });

@@ -2,12 +2,14 @@ import { Command } from 'commander';
 import { runInit } from './commands/init.js';
 import { runCommand } from './commands/run.js';
 
+declare const HERON_VERSION: string;
+
 const program = new Command();
 
 program
   .name('heron')
   .description('Deployment validation CLI for Shopware')
-  .version('0.1.0');
+  .version(HERON_VERSION);
 
 program
   .command('init')
