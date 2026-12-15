@@ -9,7 +9,7 @@ import { runSteps } from '../src/scenario.js';
 const checkout = shopware66Recipe.scenarios['guest_checkout']!;
 const ORDER_URL = 'https://shop.test/checkout/order';
 
-function setup(options: { hosts?: string[]; pageUrl?: string; continueOnFailure?: boolean } = {}) {
+function setup(options: { hosts?: string[]; pageUrl?: string } = {}) {
   const guard = new OrderGuard(options.hosts ?? []);
   const done = () => vi.fn(async () => {});
   const adapter = {
@@ -43,7 +43,6 @@ function setup(options: { hosts?: string[]; pageUrl?: string; continueOnFailure?
     timeout: 100,
     pageTimeout: 300,
     screenshot: true,
-    continueOnFailure: options.continueOnFailure ?? false,
     selectors: {},
     customSelectors: [],
     placeRealOrdersOn: options.hosts ?? [],
@@ -99,8 +98,8 @@ describe('order permission', () => {
     expect(statusOf(result, 'placeOrder')).toBe('fail');
   });
 
-  it('never orders after a failed step, even when the run continues', async () => {
-    const { adapter, run } = setup({ hosts: ['shop.test'], continueOnFailure: true });
+  it('never orders after a failed step', async () => {
+    const { adapter, run } = setup({ hosts: ['shop.test'] });
     adapter.selectPayment.mockRejectedValue(new Error('no such method'));
     const result = await run();
     expect(adapter.placeOrder).not.toHaveBeenCalled();
@@ -191,13 +190,16 @@ it('keeps the order notice whatever the cause', async () => {
   expect(await run()).toMatchObject({ cause: 'store', order: 'sent', customer: 'created' });
 });
 
-it('takes the cause from the first failed step', async () => {
-  const { adapter, run } = setup({ continueOnFailure: true });
+it('ends the scenario at the first failed step', async () => {
+  const { adapter, run } = setup({ hosts: ['shop.test'] });
   adapter.addToCart.mockRejectedValue(new Error('covered'));
-  adapter.beginCheckout.mockRejectedValue(
-    new PageLoadError('status', 'broken', { url: ORDER_URL, status: 500, answered: true })
-  );
-  expect((await run()).cause).toBe('unclear');
+  const result = await run();
+  expect(result).toMatchObject({ status: 'fail', cause: 'unclear' });
+  expect(adapter.openCart).not.toHaveBeenCalled();
+  expect(adapter.beginCheckout).not.toHaveBeenCalled();
+  const after = result.steps.slice(result.steps.findIndex((s) => s.status === 'fail') + 1);
+  expect(after.length).toBeGreaterThan(0);
+  expect(after.every((s) => s.status === 'skip')).toBe(true);
 });
 
 describe('guest customer', () => {

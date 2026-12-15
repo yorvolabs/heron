@@ -58,6 +58,8 @@ Every failure names its cause. Heron goes by what the store answered, not by the
 - A step that passed only after a repeat is marked `[FLAKY]`. The run still passes.
 - A passed run mentions its slowest page if that took more than 5 s.
 
+A failed step ends its scenario: the steps after it are reported as skipped, and no order is placed after a failure. The other scenarios still run. `--bail` stops the run after the first failed scenario and reports the rest as skipped.
+
 Don't roll back a deployment automatically because of a failed run. `store` is the only cause worth considering it for, and even that shows only that the store is broken, not that this deployment broke it. Let a person decide.
 
 ## Exit codes

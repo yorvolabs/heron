@@ -11,18 +11,22 @@ export interface ScenarioRunnerOptions {
   plan: ExecutionPlan;
   outputDir: string;
   headed: boolean;
+  /** Stop after the first failed scenario. The rest are reported as skipped. */
+  bail: boolean;
 }
 
 export class ScenarioRunner {
   private readonly plan: ExecutionPlan;
   private readonly outputDir: string;
   private readonly headed: boolean;
+  private readonly bail: boolean;
   private readonly progress: RunProgress = { pageLoaded: false };
 
   constructor(options: ScenarioRunnerOptions) {
     this.plan = options.plan;
     this.outputDir = options.outputDir;
     this.headed = options.headed;
+    this.bail = options.bail;
   }
 
   async runAll(): Promise<ScenarioResult[]> {
@@ -33,7 +37,7 @@ export class ScenarioRunner {
       const result = await this.runScenario(scenario);
       results.push(result);
 
-      if (result.status === 'fail' && !this.plan.continueOnFailure) {
+      if (result.status === 'fail' && this.bail) {
         const remaining = this.plan.scenarios.slice(results.length).map((s) =>
           this.skippedResult(s)
         );

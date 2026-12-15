@@ -47,7 +47,7 @@ expect() { # case, new orders, text, sed expression that removes a protection (o
 
 no_step_check='s/if (!guard.allows(pageUrl))/if (false)/'
 no_network_block='s/const reason = this.reasonToBlock(url)/const reason = void 0/'
-no_blocked_check='s/guard.blockedReason !== void 0 || results/results/'
+no_blocked_check='s/if (guard.blockedReason !== void 0) break;/if (false) break;/'
 
 expect allowed 1 '"status":"pass","order":"confirmed"'
 expect denied 0 '"status":"pass","order":"not-sent","withheld"'

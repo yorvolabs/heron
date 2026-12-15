@@ -34,7 +34,6 @@ export interface HeronConfig {
   /** Milliseconds a page may take to load. Default: 30000. */
   pageTimeout?: number;
   screenshot?: boolean;
-  continueOnFailure?: boolean;
   productUrl?: string;
   /** Exact hosts where Heron may place real orders. Default: none. */
   placeRealOrdersOn?: string[];
@@ -101,7 +100,6 @@ export interface ExecutionPlan {
   timeout: number;
   pageTimeout: number;
   screenshot: boolean;
-  continueOnFailure: boolean;
   selectors: Record<string, string>;
   /** Names of the selectors set in heron.yml. */
   customSelectors: string[];

@@ -16,9 +16,8 @@ export async function run(options: RunOptions): Promise<RunResult> {
 
   const recipe = resolveRecipe(config.extends);
   const plan = buildExecutionPlan(config, recipe);
-  if (bail) plan.continueOnFailure = false;
 
-  const runner = new ScenarioRunner({ plan, outputDir, headed });
+  const runner = new ScenarioRunner({ plan, outputDir, headed, bail });
   const start = Date.now();
   const scenarioResults = await runner.runAll();
   const duration = Date.now() - start;
