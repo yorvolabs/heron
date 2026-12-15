@@ -4,29 +4,23 @@
 export const PLATFORMS = ['shopware6.6', 'shopware6.7'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
-export interface HeronAuth {
-  username?: string;
-  password?: string;
-}
-
-export interface HeronEnvironment {
-  baseUrl: string;
-}
-
 export interface HeronCheckout {
   /** Payment method label as shown in checkout. Default: Invoice. */
   paymentMethod?: string;
   /** Shipping method label as shown in checkout. Default: the store's preselected method. */
   shippingMethod?: string;
+  /** The guest's email address. Default: heron@example.com. */
+  email?: string;
 }
+
+/** Used when `checkout.email` isn't set. */
+export const DEFAULT_GUEST_EMAIL = 'heron@example.com';
 
 export interface HeronConfig {
   /** Recipe to build on. */
   extends: Platform;
   baseUrl: string;
-  auth?: HeronAuth;
   checkout?: HeronCheckout;
-  environments?: Record<string, HeronEnvironment>;
   scenarios?: string[];
   selectors?: Record<string, string>;
   /** Milliseconds to wait for an element. Default: 10000. */
@@ -94,8 +88,7 @@ export interface Scenario {
 
 export interface ExecutionPlan {
   baseUrl: string;
-  auth: HeronAuth;
-  checkout: HeronCheckout;
+  checkout: HeronCheckout & { email: string };
   scenarios: Scenario[];
   timeout: number;
   pageTimeout: number;
@@ -194,7 +187,7 @@ export interface AdapterInterface {
   addToCart(): Promise<void>;
   openCart(): Promise<void>;
   beginCheckout(): Promise<void>;
-  fillAddress(auth: HeronAuth): Promise<void>;
+  fillAddress(): Promise<void>;
   selectShipping(): Promise<void>;
   selectPayment(): Promise<void>;
   placeOrder(): Promise<void>;

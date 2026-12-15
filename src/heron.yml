@@ -16,13 +16,10 @@ placeRealOrdersOn:
   - shopware66
   - shopware67
 
-auth:
-  username: heron@example.com
-  password: HeronTest1!
-
 checkout:
   paymentMethod: Invoice
   shippingMethod: Standard
+  email: heron@example.com
 
 scenarios:
   - guest_checkout

@@ -51,7 +51,7 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
       guard.beginOrderStep();
     }
 
-    const result = await executor.execute(step, plan.auth, i);
+    const result = await executor.execute(step, i);
     results.push(result);
     // Going on inside a broken checkout would only produce follow-up errors.
     if (result.status === 'fail') break;

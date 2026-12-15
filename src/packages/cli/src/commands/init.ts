@@ -1,12 +1,8 @@
 import { writeFileSync, existsSync } from 'fs';
 import { PLATFORMS, type Platform } from '@heron/core';
 
-const template = (platform: Platform) => `extends: ${platform}
+export const template = (platform: Platform) => `extends: ${platform}
 baseUrl: https://staging.example.com
-
-# auth:
-#   username: test@example.com
-#   password: Test1234!
 
 # Heron stops before placing the order unless the store's host is listed here.
 # Every run then places a REAL order: stock, emails and connected systems included.
@@ -17,6 +13,7 @@ baseUrl: https://staging.example.com
 # checkout:
 #   paymentMethod: Invoice
 #   shippingMethod: Standard
+#   email: heron@example.com
 
 # Skip the product search and test one product:
 # productUrl: /My-product/SKU123
@@ -25,7 +22,7 @@ baseUrl: https://staging.example.com
 # timeout: 10000
 # pageTimeout: 30000
 
-# Which scenarios to run (leave empty to run all):
+# Which scenarios to run (remove the key to run all):
 # scenarios:
 #   - guest_checkout
 
