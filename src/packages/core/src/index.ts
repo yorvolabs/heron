@@ -1,11 +1,10 @@
 export * from './config.js';
+export { checkConfig, type ConfigLayer, type ConfigSources } from './settings.js';
 export * from './planner.js';
 export * from './run.js';
 export { PLATFORMS } from '@heron/recipes';
 export type {
   Platform,
-  HeronAuth,
-  HeronEnvironment,
   HeronConfig,
   StepType,
   RecipeStep,

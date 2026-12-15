@@ -1,7 +1,7 @@
 import { mkdir } from 'fs/promises';
 import { join } from 'path';
 import type { Locator, Page } from '@playwright/test';
-import type { AdapterInterface, AdapterContext, HeronAuth, SlowestPage, Step, StepType } from '@heron/recipes';
+import type { AdapterInterface, AdapterContext, SlowestPage, Step, StepType } from '@heron/recipes';
 import {
   address,
   clickToPage,
@@ -258,10 +258,10 @@ export class ShopwareAdapter implements AdapterInterface {
     await this.clickToPage(this.page.locator(this.sel('checkout_begin')).first());
   }
 
-  async fillAddress(auth: HeronAuth): Promise<void> {
+  async fillAddress(): Promise<void> {
     await this.page.locator(this.sel('address_firstname')).fill('Heron');
     await this.page.locator(this.sel('address_lastname')).fill('Test');
-    await this.page.locator(this.sel('address_email')).fill(auth.username || 'heron@example.com');
+    await this.page.locator(this.sel('address_email')).fill(this.ctx.plan.checkout.email);
     await this.page.locator(this.sel('address_street')).fill('Teststraße 1');
     await this.page.locator(this.sel('address_zipcode')).fill('10115');
     await this.page.locator(this.sel('address_city')).fill('Berlin');

@@ -4,7 +4,7 @@ import { ShopwareAdapter } from '@heron/adapters';
 import { run } from '@heron/core';
 const [v, name] = process.argv.slice(2);
 const host = `shopware${v}`, P = ShopwareAdapter.prototype;
-const config = { extends: v === '66' ? 'shopware6.6' : 'shopware6.7', baseUrl: `http://${host}`, placeRealOrdersOn: [host], auth: {} };
+const config = { extends: v === '66' ? 'shopware6.6' : 'shopware6.7', baseUrl: `http://${host}`, placeRealOrdersOn: [host] };
 const early = async function () { await this.page.locator('#tos').check(); await this.page.locator('#confirmFormSubmit').click(); await this.page.waitForTimeout(3000); };
 const extra = {};
 if (['denied', 'denied-early', 'denied-no-button', 'denied-routes'].includes(name)) delete config.placeRealOrdersOn;

@@ -37,8 +37,7 @@ function setup(options: { hosts?: string[]; pageUrl?: string } = {}) {
   } satisfies AdapterInterface;
   const plan: ExecutionPlan = {
     baseUrl: 'https://shop.test',
-    auth: {},
-    checkout: {},
+    checkout: { email: 'heron@example.com' },
     scenarios: [checkout],
     timeout: 100,
     pageTimeout: 300,

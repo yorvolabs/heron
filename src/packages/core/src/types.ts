@@ -1,7 +1,5 @@
 export type {
   Platform,
-  HeronAuth,
-  HeronEnvironment,
   HeronConfig,
   StepType,
   RecipeStep,

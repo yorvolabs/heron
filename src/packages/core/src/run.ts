@@ -3,6 +3,7 @@ import { resolveRecipe, withoutCredentials } from '@heron/recipes';
 import { ScenarioRunner } from '@heron/engine';
 import { exitCodeFor } from './exit-code.js';
 import { buildExecutionPlan } from './planner.js';
+import { checkConfig } from './settings.js';
 
 export interface RunOptions {
   config: HeronConfig;
@@ -12,7 +13,10 @@ export interface RunOptions {
 }
 
 export async function run(options: RunOptions): Promise<RunResult> {
-  const { config, outputDir = './heron-report', headed = false, bail = false } = options;
+  const { outputDir = './heron-report', headed = false, bail = false } = options;
+  // First, so that every problem is reported before anything else can fail. Settings from
+  // loadConfig pass again; a config given in code is checked here for the first time.
+  const config = checkConfig({ config: { source: 'config', values: options.config } });
 
   const recipe = resolveRecipe(config.extends);
   const plan = buildExecutionPlan(config, recipe);

@@ -25,11 +25,29 @@ Every run then places a **real order**, with everything that follows from it: st
 
 ## What a run leaves in the store
 
-Every run that gets past the address form creates a **guest customer**, even without an order. It's named "Heron Test" and has the email address from `auth.username`, or `heron@example.com` if that isn't set. Search for either under Customers in the Shopware admin.
+Every run that gets past the address form creates a **guest customer**, even without an order. It's named "Heron Test" and has the email address from `checkout.email`, or `heron@example.com` if that isn't set. Search for either under Customers in the Shopware admin.
 
 Shopware can delete guest customers without orders by itself. The setting is `core.loginRegistration.unusedGuestCustomerLifetime`, in seconds. It is 86400 (one day) in the Shopware 6.6.10.6 and 6.7.2.2 stores we checked, and 0 turns it off. The clean-up needs Shopware's scheduled tasks to be running.
 
 If the store uses double opt-in for guest orders, Shopware sends an email to that address.
+
+## Settings
+
+Heron refuses a `heron.yml` it doesn't fully understand, and lists every problem at once, before the browser starts (exit code 2). A misspelled key is named with the one that was probably meant:
+
+```
+Configuration error:
+  heron.yml: "placeRealOrderOn" is not a setting. Did you mean "placeRealOrdersOn"?
+  heron.yml: "screenshot" must be true or false, without quotes.
+  HERON_BASE_URL is set but empty. Give it a value or remove it.
+```
+
+- Settings override each other in this order: `heron.yml`, then environment variables, then flags such as `--timeout`.
+- `HERON_BASE_URL` is the only environment variable Heron reads, and it may replace `baseUrl` in the file. Any other variable that starts with `HERON_` is refused, and so is an empty one: a pipeline passes a missing secret as an empty variable, and Heron would otherwise check the store from the file instead. Kubernetes adds variables such as `HERON_PORT` for a service called `heron`, so give the service another name.
+- A section or list with nothing after the colon counts as not set. A single value with nothing after the colon is refused.
+- `productUrl` is a path, such as `/My-product/SKU123`, or a full address on the host of `baseUrl`.
+- Anchors and aliases work. YAML merges (`<<:`) don't: write the settings out in full.
+- Problems never show a setting's value, because it could be a password in the wrong place.
 
 ## Time limits
 

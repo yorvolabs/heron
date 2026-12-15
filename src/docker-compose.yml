@@ -26,10 +26,9 @@ services:
       - .:/app
       - node_modules:/app/node_modules
     working_dir: /app
+    # Passed only when set: Heron refuses an empty HERON_ variable.
     environment:
-      HERON_BASE_URL: ${HERON_BASE_URL:-}
-      HERON_AUTH_USERNAME: ${HERON_AUTH_USERNAME:-}
-      HERON_AUTH_PASSWORD: ${HERON_AUTH_PASSWORD:-}
+      - HERON_BASE_URL
 
   # ── Shopware 6.6 test instance ───────────────────────────────────────────────
   # Access from host:        http://localhost:8066

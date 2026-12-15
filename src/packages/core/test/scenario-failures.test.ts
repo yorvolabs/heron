@@ -39,8 +39,7 @@ afterAll(() => {
 function runAll(scenarios: Scenario[], bail: boolean) {
   const plan: ExecutionPlan = {
     baseUrl,
-    auth: {},
-    checkout: {},
+    checkout: { email: 'heron@example.com' },
     scenarios,
     timeout: 5_000,
     pageTimeout: 10_000,

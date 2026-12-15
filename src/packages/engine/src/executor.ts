@@ -1,6 +1,6 @@
 import { address, NoProductsError, PageLoadError } from '@heron/adapters';
 import { withoutCredentials } from '@heron/recipes';
-import type { AdapterInterface, FailureCause, HeronAuth, Step, StepResult } from '@heron/recipes';
+import type { AdapterInterface, FailureCause, Step, StepResult } from '@heron/recipes';
 import { explain, machineLoad, type RunProgress } from './failure.js';
 
 const RETRY_COUNT = 2;
@@ -39,8 +39,8 @@ export class StepExecutor {
     this.progress = progress;
   }
 
-  execute(step: Step, auth: HeronAuth, stepIndex: number): Promise<StepResult> {
-    return this.attempt(step, stepIndex, () => this.dispatch(step, auth));
+  execute(step: Step, stepIndex: number): Promise<StepResult> {
+    return this.attempt(step, stepIndex, () => this.dispatch(step));
   }
 
   /** Runs the order step's checks without placing the order. */
@@ -121,7 +121,7 @@ export class StepExecutor {
     return Promise.race([this.adapter.inspect(step).catch(() => []), delay(INSPECT_TIMEOUT_MS).then(() => [])]);
   }
 
-  private async dispatch(step: Step, auth: HeronAuth): Promise<void> {
+  private async dispatch(step: Step): Promise<void> {
     const a = this.adapter;
     switch (step.type) {
       case 'navigate':
@@ -140,7 +140,7 @@ export class StepExecutor {
         await a.beginCheckout();
         break;
       case 'fillAddress':
-        await a.fillAddress(auth);
+        await a.fillAddress();
         break;
       case 'selectShipping':
         await a.selectShipping();
