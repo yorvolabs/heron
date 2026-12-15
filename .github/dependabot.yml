@@ -11,3 +11,13 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+  # Playwright is pinned to the version Heron is tested with, which decides the browser. A pull request
+  # for a new version runs both store checks, and shows when the pin falls behind on browser fixes.
+  - package-ecosystem: npm
+    directory: /src
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    allow:
+      - dependency-name: playwright

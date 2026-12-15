@@ -1,0 +1,142 @@
+---
+name: Release
+
+# A version tag (v1.2.3, or v1.2.3-rc.1 for a release candidate) on main publishes @yorvolabs/heron
+# to npm with provenance (the package says which workflow built it, from which commit), and makes a
+# GitHub release with the same tarball, its SBOM and the CHANGELOG entry. A candidate goes to npm's
+# "next" tag, a final release to "latest".
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # A tag is released only when it's signed by a key in .github/release-signers: a job of its own,
+  # with no credentials but reading. Anyone who can push a tag could otherwise publish a release.
+  signed:
+    name: Signed by a release signer
+    if: github.repository == 'yorvolabs/heron'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag is signed by a key in .github/release-signers
+        run: .github/verify-tag.sh "$GITHUB_REF_NAME"
+
+  publish:
+    name: Publish
+    needs: signed
+    if: github.repository == 'yorvolabs/heron'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 75   # up to 45 waiting for CI
+    permissions:
+      actions: read     # CI's runs, to wait for it
+      contents: write   # the GitHub release
+      id-token: write   # npm provenance, and trusted publishing
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The version, from a tag on main, with its CHANGELOG entry
+        id: version
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME isn't on main."; exit 1; }
+          package=$(jq -r .version src/packages/cli/package.json)
+          [ "$package" = "$version" ] || { echo "::error::The tag says $version, but the package is $package."; exit 1; }
+          [ "$(jq -r '.private // false' src/packages/cli/package.json)" = false ] || { echo "::error::The package is still private."; exit 1; }
+          # The entry runs from its heading to the next one.
+          awk -v v="$version" '$0 ~ "^## " { if (found) exit; found = ($2 == v) } found && $0 !~ "^## "' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no entry for $version."; exit 1; }
+          case $version in
+            *-rc.*) echo "dist_tag=next" >> "$GITHUB_OUTPUT"; echo "prerelease=--prerelease" >> "$GITHUB_OUTPUT" ;;
+            *) echo "dist_tag=latest" >> "$GITHUB_OUTPUT"; echo "prerelease=" >> "$GITHUB_OUTPUT" ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Nothing is published for a commit that hasn't passed CI on main.
+      - name: CI passed on it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci-passed.sh "$GITHUB_SHA"
+
+      - name: Development image
+        working-directory: src
+        run: docker compose build heron
+      - name: Build
+        working-directory: src
+        run: docker compose run --rm -T heron npm run build
+
+      - name: The package as npm would ship it
+        working-directory: src
+        run: checks/package.sh
+
+      - name: Tarball and SBOM
+        working-directory: src
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          # The SBOM describes what a user installs: the tarball's own dependencies, resolved as npm
+          # resolves them today. Its build-time devDependencies are left out, and the folder is named
+          # after the package so that the SBOM names it.
+          docker compose run --rm -T -v "$RUNNER_TEMP/out:/out" heron sh -c '
+            set -e
+            (cd packages/cli && npm pack --silent --pack-destination /out > /dev/null)
+            mkdir -p /tmp/sbom/@yorvolabs
+            tar -xzf "/out/yorvolabs-heron-$0.tgz" -C /tmp/sbom
+            mv /tmp/sbom/package /tmp/sbom/@yorvolabs/heron
+            cd /tmp/sbom/@yorvolabs/heron
+            node -e "const fs = require(\"fs\"); const p = JSON.parse(fs.readFileSync(\"package.json\")); delete p.devDependencies; fs.writeFileSync(\"package.json\", JSON.stringify(p))"
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund > /dev/null
+            npm sbom --package-lock-only --sbom-format cyclonedx > "/out/heron-$0.cdx.json"' "$VERSION"
+          ls -l "$RUNNER_TEMP/out"
+          [ -f "$RUNNER_TEMP/out/yorvolabs-heron-$VERSION.tgz" ] || { echo "::error::No tarball for $VERSION."; exit 1; }
+
+      # Trusted publishing (npm CLI 11.5.1 or later). npm can't trust a workflow before the package
+      # exists, so the first version uses NPM_TOKEN, a short-lived token that is deleted after it.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+      - name: npm with trusted publishing
+        run: npm install -g npm@11.21.3
+
+      - name: Publish to npm
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DIST_TAG: ${{ steps.version.outputs.dist_tag }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          # Without the secret, npm uses trusted publishing; an empty token must not stand in its way.
+          if [ -n "$NPM_TOKEN" ]; then export NODE_AUTH_TOKEN=$NPM_TOKEN; fi
+          npm publish "$RUNNER_TEMP/out/yorvolabs-heron-$VERSION.tgz" --tag "$DIST_TAG" --access public --provenance
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          # shellcheck disable=SC2086
+          gh release create "$GITHUB_REF_NAME" --verify-tag $PRERELEASE --title "Heron $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP/out/yorvolabs-heron-$VERSION.tgz" "$RUNNER_TEMP/out/heron-$VERSION.cdx.json"
