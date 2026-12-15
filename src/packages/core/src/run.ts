@@ -33,6 +33,7 @@ export async function run(options: RunOptions): Promise<RunResult> {
   return {
     baseUrl: withoutCredentials(plan.baseUrl),
     platform: config.extends,
+    platformName: recipe.name,
     duration,
     scenarios: scenarioResults,
     passed,

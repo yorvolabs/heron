@@ -35,7 +35,7 @@ Every pull request runs the unit tests and both checks on both stores. Before a 
 ## What a change needs
 
 - **Tests that fail without it.** For a change to how Heron decides a cause, a test for each cause it could be confused with. For anything near orders, a case where the order must be held back.
-- **Selectors from a real store.** A selector is checked on the store versions in [docs/shopware.md](docs/shopware.md), never taken from memory or documentation. Say which version you checked it on.
+- **Selectors from a real store.** A selector is checked on the store versions its platform's page names ([Shopware](docs/platforms/shopware.md)), never taken from memory or documentation. Say which version you checked it on.
 - **No order without permission.** Nothing may send an order request to a host `placeRealOrdersOn` doesn't list, before the order step, or twice. `checks/run.sh` proves it; extend it if your change adds a way an order could leave.
 - **No secrets in output.** A password in `baseUrl` never appears in output, errors or reports.
 - **No setting ignored silently.** A new setting is checked, refused when unknown or invalid, and documented in [docs/configuration.md](docs/configuration.md).

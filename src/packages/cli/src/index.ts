@@ -8,7 +8,7 @@ const program = new Command();
 
 program
   .name('heron')
-  .description('Deployment validation CLI for Shopware')
+  .description("Checks an online store's checkout after a deployment")
   .version(HERON_VERSION);
 
 program

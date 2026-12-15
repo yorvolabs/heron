@@ -29,7 +29,7 @@ Every run then places a **real order** and checks its confirmation page: the ord
 
 - **The host must match exactly,** including the port: `localhost:8080`, not `localhost`. `example.com` doesn't cover `www.example.com`, and wildcards aren't accepted.
 - **The permission belongs to the host,** not to the file. If `HERON_BASE_URL` points Heron at another store, no order is placed there.
-- **Only Shopware's own checkout is recognised.** A plugin that sends orders to an address of its own isn't, so Heron can't hold its orders back. Don't run Heron against a store with such a plugin unless orders are allowed there.
+- **Only the platform's own checkout is recognised.** A plugin that sends orders to an address of its own isn't, so Heron can't hold its orders back. Don't run Heron against a store with such a plugin unless orders are allowed there.
 
 ## How Heron holds an order back
 
@@ -49,7 +49,9 @@ Every run that gets past the address form creates a **guest customer**, even wit
         This run created a guest customer in the store.
 ```
 
-The customer is named "Heron Test", with the email address from `checkout.email`, or `heron@example.com` if that isn't set. Search for either under Customers in the Shopware admin.
+The customer is named "Heron Test", with the email address from `checkout.email`, or `heron@example.com` if that isn't set. Search for either among the store's customers.
+
+**On Shopware:**
 
 - Shopware can delete guest customers without orders by itself. The setting is `core.loginRegistration.unusedGuestCustomerLifetime`, in seconds: 86400 (one day) in the stock Shopware 6.6.10.6 and 6.7.2.2 stores Heron is tested on, and 0 turns it off. The clean-up needs Shopware's scheduled tasks to be running.
 - If the store uses double opt-in for guest orders, Shopware sends an email to the guest's address. Set `checkout.email` to an address you own, or one that goes nowhere.

@@ -6,6 +6,7 @@ import { shopwareBaseRecipe } from './shopware.js';
 export const shopware67Recipe: Recipe = {
   ...shopwareBaseRecipe,
   platform: 'shopware6.7',
+  name: 'Shopware 6.7',
   selectors: {
     ...shopwareBaseRecipe.selectors,
     address_firstname: '#billingAddress-personalFirstName',

@@ -6,4 +6,5 @@ import { shopwareBaseRecipe } from './shopware.js';
 export const shopware66Recipe: Recipe = {
   ...shopwareBaseRecipe,
   platform: 'shopware6.6',
+  name: 'Shopware 6.6',
 };

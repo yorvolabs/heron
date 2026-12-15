@@ -11,7 +11,7 @@ Report them privately through GitHub instead:
 1. Go to the [Security tab](https://github.com/yorvolabs/heron/security) of this repository.
 2. Click **Report a vulnerability**.
 3. Describe the issue. Include as much of the following as you can:
-   - Heron's version (`heron --version`), Node.js's version, and the store's Shopware version;
+   - Heron's version (`heron --version`), Node.js's version, and the store's platform and its version;
    - the relevant part of `heron.yml`, without passwords;
    - steps to reproduce;
    - the impact: what happened that shouldn't have.
@@ -46,7 +46,7 @@ Heron promises a few things that a vulnerability would break. Report it if Heron
 - **shows a secret:** a password from `baseUrl` or `HERON_BASE_URL` in its output, its errors or its report;
 - **runs code it shouldn't:** for example because of what a `heron.yml` or a store's page contains.
 
-A store that's broken, or a selector that doesn't fit a theme, is a bug, not a vulnerability: [open an issue](https://github.com/yorvolabs/heron/issues/new/choose). Vulnerabilities in Shopware, Playwright or Chromium belong to those projects. If you're not sure where an issue belongs, report it here and we'll help route it.
+A store that's broken, or a selector that doesn't fit a theme, is a bug, not a vulnerability: [open an issue](https://github.com/yorvolabs/heron/issues/new/choose). Vulnerabilities in a store platform, Playwright or Chromium belong to those projects. If you're not sure where an issue belongs, report it here and we'll help route it.
 
 ## Supported versions
 

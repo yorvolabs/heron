@@ -4,6 +4,7 @@ import type { Recipe } from './types.js';
 // Version-specific files override only what differs.
 export const shopwareBaseRecipe: Recipe = {
   platform: 'shopware',
+  name: 'Shopware',
   // Checked against the stock Shopware 6.6.10.6 storefront.
   selectors: {
     category_link: 'a.main-navigation-link',
