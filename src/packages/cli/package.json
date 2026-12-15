@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Runs a real shopper's checkout through an online store after a deployment, and says whether the store still works.",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "heron": "./dist/index.js"

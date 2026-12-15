@@ -114,3 +114,7 @@ docker compose run --rm heron node packages/cli/dist/index.js run
 ```
 
 `checks/package.sh` packs Heron as npm would publish it, installs it in clean containers, globally and next to another Playwright, and runs it. `checks/run.sh 66` (or `67`) runs Heron against that store as it is and after breaking it in ten ways, and checks that no order is placed without permission. It needs about 10 GB of disk. A second number sets how many checkouts come first. Every pull request runs both, and the CI workflow can be started by hand with more checkouts.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
