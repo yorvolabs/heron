@@ -1,6 +1,6 @@
 name: CI
 
-# Every pull request: the unit tests, and Heron against both real stores, whole and broken.
+# Every pull request: the unit tests, the installed package, and Heron against both real stores, whole and broken.
 # By hand, before a release: the same with many checkouts in a row, to find unreliable ones.
 on:
   push:
@@ -43,6 +43,8 @@ jobs:
         run: docker compose run --rm -T heron npm run typecheck
       - name: Unit tests
         run: docker compose run --rm -T heron npm test
+      - name: The package as npm would ship it
+        run: checks/package.sh
 
   stores:
     name: Shopware 6.${{ matrix.minor }}

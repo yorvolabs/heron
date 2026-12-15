@@ -1,4 +1,4 @@
-import type { Page, Request, Response } from '@playwright/test';
+import type { Page, Request, Response } from 'playwright';
 import type { SlowestPage } from '@heron/recipes';
 import { address } from './page-load.js';
 

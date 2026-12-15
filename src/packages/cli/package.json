@@ -1,30 +1,44 @@
 {
-  "name": "@heron/cli",
+  "name": "@yorvolabs/heron",
   "version": "0.1.0",
+  "description": "Runs a real shopper's checkout through an online store after a deployment, and says whether the store still works.",
+  "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "bin": {
     "heron": "./dist/index.js"
   },
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
-    }
+  "files": [
+    "dist/index.js"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yorvolabs/heron.git",
+    "directory": "src/packages/cli"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf dist *.tsbuildinfo"
+    "clean": "rm -rf dist *.tsbuildinfo README.md LICENSE",
+    "prepack": "node scripts/prepack.mjs"
   },
   "dependencies": {
-    "@heron/core": "*",
-    "@heron/reporter": "*",
-    "commander": "^12.0.0"
+    "chalk": "^5.6.2",
+    "commander": "^12.1.0",
+    "js-yaml": "5.6.0",
+    "playwright": "1.59.1"
   },
   "devDependencies": {
+    "@heron/core": "*",
+    "@heron/reporter": "*",
     "@types/node": "^20.0.0",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0"

@@ -1,5 +1,5 @@
-import { errors } from '@playwright/test';
-import type { Locator, Page, Request, Response } from '@playwright/test';
+import { errors } from 'playwright';
+import type { Locator, Page, Request, Response } from 'playwright';
 
 export interface PageLoadDetails {
   url: string;

@@ -4,6 +4,19 @@ Heron goes through an online store's checkout in a real browser after a deployme
 
 Heron is in early development and not published yet.
 
+## Install
+
+Heron needs Node.js 22 or later, and its own version of Chromium:
+
+```sh
+npm install -g @yorvolabs/heron
+npx -y playwright@1.59.1 install chromium --with-deps
+heron init --platform shopware6.6   # or shopware6.7
+heron run
+```
+
+Install the browser with exactly that command. Heron is tested with one version of Playwright and its Chromium, and a plain `npx playwright install` would fetch the Chromium of another Playwright, which Heron can't start. If the browser is missing, `heron run` exits with code 3 and prints the command. `--with-deps` installs the system libraries Chromium needs on Linux, which takes root.
+
 ## Orders
 
 By default, Heron **doesn't place an order**. It goes through the checkout, checks that the order button is ready, and stops there. The run passes, and the report says `Order not placed`.
@@ -100,4 +113,4 @@ docker compose up -d --wait shopware66
 docker compose run --rm heron node packages/cli/dist/index.js run
 ```
 
-`checks/run.sh 66` (or `67`) runs Heron against that store as it is and after breaking it in ten ways, and checks that no order is placed without permission. It needs about 10 GB of disk. A second number sets how many checkouts come first. Every pull request runs both, and the CI workflow can be started by hand with more checkouts.
+`checks/package.sh` packs Heron as npm would publish it, installs it in clean containers, globally and next to another Playwright, and runs it. `checks/run.sh 66` (or `67`) runs Heron against that store as it is and after breaking it in ten ways, and checks that no order is placed without permission. It needs about 10 GB of disk. A second number sets how many checkouts come first. Every pull request runs both, and the CI workflow can be started by hand with more checkouts.

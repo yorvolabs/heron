@@ -1,7 +1,6 @@
 import { join } from 'path';
-import { chromium } from '@playwright/test';
 import type { ExecutionPlan, Scenario, ScenarioResult } from '@heron/recipes';
-import { checkSelectors, ShopwareAdapter } from '@heron/adapters';
+import { checkSelectors, launchChromium, ShopwareAdapter } from '@heron/adapters';
 import { StepExecutor } from './executor.js';
 import type { RunProgress } from './failure.js';
 import { OrderGuard } from './order-guard.js';
@@ -65,7 +64,7 @@ export class ScenarioRunner {
 
   private async runScenario(scenario: Scenario): Promise<ScenarioResult> {
     const screenshotDir = join(this.outputDir, 'screenshots');
-    const browser = await chromium.launch({ headless: !this.headed });
+    const browser = await launchChromium({ headless: !this.headed });
     try {
       const context = await browser.newContext({
         baseURL: this.plan.baseUrl,

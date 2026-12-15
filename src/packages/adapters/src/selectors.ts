@@ -1,8 +1,8 @@
-import { chromium } from '@playwright/test';
+import { launchChromium } from './browser.js';
 
 /** Finds the selectors a browser can't read, without visiting the store. */
 export async function checkSelectors(selectors: Record<string, unknown>): Promise<string[]> {
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   try {
     const page = await browser.newPage();
     const invalid: string[] = [];

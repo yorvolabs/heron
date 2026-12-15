@@ -1,6 +1,7 @@
 {
   "name": "@heron/adapters",
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -18,7 +19,7 @@
   },
   "dependencies": {
     "@heron/recipes": "*",
-    "@playwright/test": "^1.44.0"
+    "playwright": "1.59.1"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

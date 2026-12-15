@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { chromium } from '@playwright/test';
+import { chromium } from 'playwright';
 import { ShopwareAdapter } from '@heron/adapters';
 import { shopware66Recipe, type ExecutionPlan } from '@heron/recipes';
 import { expect, it } from 'vitest';
