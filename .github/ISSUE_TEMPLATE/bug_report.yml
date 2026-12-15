@@ -1,0 +1,16 @@
+name: Bug report
+description: Something doesn't work as documented (not a security issue).
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: Heron's output, what you expected instead, and the steps to reproduce it. Leave out passwords, and don't attach screenshots with customers' data.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Setup
+      description: "`heron --version`, the store's Shopware version, Node.js's version (`node --version`), the operating system, and the relevant part of `heron.yml` without passwords."
+    validations:
+      required: true

@@ -2,6 +2,10 @@
 
 Every release of `@yorvolabs/heron`. A release candidate (`-rc.N`) is published under npm's `next` tag.
 
+## Unreleased
+
+- **Documentation:** guides for getting started, configuration, orders, results, custom themes, CI and Shopware, in `docs/`; a security policy, a support page and contribution rules.
+
 ## 0.1.0-rc.1 (2026-12-15)
 
 The first release candidate of Heron: a command-line tool that goes through an online store's checkout in a real browser after a deployment, and says whether the store still works.
