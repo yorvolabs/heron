@@ -1,0 +1,14 @@
+# Changelog
+
+Every release of `@yorvolabs/heron`. A release candidate (`-rc.N`) is published under npm's `next` tag.
+
+## 0.1.0-rc.1 (2026-12-15)
+
+The first release candidate of Heron: a command-line tool that goes through an online store's checkout in a real browser after a deployment, and says whether the store still works.
+
+- **Stores:** the stock storefronts of Shopware 6.6 and 6.7 (`extends: shopware6.6` or `shopware6.7`), checked on 6.6.10.6 and 6.7.2.2.
+- **Guest checkout:** product, cart, address, shipping, payment, and the order confirmation. Selectors can be replaced for a custom theme.
+- **Orders:** no order is placed unless the store's host is listed in `placeRealOrdersOn`. Otherwise the run stops at a ready order button.
+- **Why it failed:** each failure names its cause (`store`, `slow`, `environment` or `unclear`), and the exit code says what to do: 0 passed, 1 a scenario failed, 2 the configuration is invalid, 3 nothing could be checked.
+- **Strict settings:** `heron.yml`, `HERON_BASE_URL` and the flags are checked together before the browser starts, and every problem is listed at once. Unknown keys are refused, with the closest valid one. Values are never printed.
+- **Install:** `npm install -g @yorvolabs/heron`, then `npx -y playwright@1.59.1 install chromium --with-deps`. Needs Node.js 22 or later.

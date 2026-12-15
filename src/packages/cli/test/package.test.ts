@@ -13,6 +13,7 @@ const pkg = JSON.parse(read('package.json')) as {
   name: string;
   version: string;
   private?: boolean;
+  publishConfig: Record<string, unknown>;
   license: string;
   bin: Record<string, string>;
   dependencies: Record<string, string>;
@@ -24,8 +25,9 @@ describe('the published package', () => {
     expect(pkg.bin).toEqual({ heron: './dist/index.js' });
   });
 
-  it('cannot be published until the release says so', () => {
-    expect(pkg.private).toBe(true);
+  it('is published publicly, with provenance', () => {
+    expect(pkg.private).toBeUndefined();
+    expect(pkg.publishConfig).toEqual({ access: 'public', provenance: true });
   });
 
   it('pins Playwright and js-yaml, whose exact behaviour Heron relies on', () => {
@@ -72,6 +74,11 @@ describe('the published package', () => {
     const readme = readFileSync(new URL('../../../../README.md', import.meta.url), 'utf8');
     expect(readme).toContain(`npx -y playwright@${pkg.dependencies.playwright} install chromium --with-deps`);
     expect(readme.match(/playwright@[\d.]+/g)?.every((v) => v === `playwright@${pkg.dependencies.playwright}`)).toBe(true);
+  });
+
+  it('has a CHANGELOG entry for its version', () => {
+    const changelog = readFileSync(new URL('../../../../CHANGELOG.md', import.meta.url), 'utf8');
+    expect(changelog).toMatch(new RegExp(`^## ${pkg.version.replaceAll('.', '\\.')} \\(\\d{4}-\\d{2}-\\d{2}\\)$`, 'm'));
   });
 
   it('has the version of its package.json', () => {
