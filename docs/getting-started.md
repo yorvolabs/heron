@@ -6,7 +6,7 @@ This guide takes you from nothing to a first run against your store.
 
 - **Node.js 22 or later.**
 - **A machine Chromium runs on.** Heron's browser comes from Playwright 1.65.2, which supports Debian 11 to 13 and Ubuntu up to 26.04. Heron is tested in a Debian 12 container, `node:22-bookworm-slim`; on another system, run it in one.
-- **A Shopware 6.6 or 6.7 store** with the stock storefront, or a theme close to it (see [Custom themes](themes.md)). Start with a staging store: see [What the store needs](#what-the-store-needs).
+- **A store on a supported platform:** today, Shopware 6.6 or 6.7 ([what Heron needs from it](platforms/shopware.md#what-the-store-needs)). Start with a staging store.
 
 ## Install
 
@@ -37,7 +37,7 @@ heron init --platform shopware6.7   # or shopware6.6
 This writes `heron.yml`, with every optional setting commented out. The two settings you need:
 
 ```yaml
-extends: shopware6.7                 # the store's Shopware version
+extends: shopware6.7                 # the store's platform and version
 baseUrl: https://staging.example.com # the store's address
 ```
 
@@ -49,14 +49,7 @@ baseUrl: https://staging.example.com # the store's address
 heron run
 ```
 
-Heron opens the store in a headless browser, goes through the checkout, and prints the result. Without more settings it:
-
-1. opens the homepage, and accepts the cookie banner if there is one;
-2. opens the first product on the homepage, or in the first of the main navigation's categories that lists one;
-3. puts it in the cart, opens the cart and starts the checkout;
-4. fills in the address form as a guest, "Heron Test" in Berlin, Germany;
-5. keeps the store's preselected shipping method, and chooses the payment method "Invoice" (or "Rechnung");
-6. checks that the order button is ready, and **stops there**.
+Heron opens the store in a headless browser and goes through the checkout as a guest: it finds a product, puts it in the cart, fills in the address, chooses shipping and payment, checks that the order button is ready, and **stops there**. Then it prints the result. The exact steps, and what they need from the store, are on the platform's page: [Shopware](platforms/shopware.md#what-heron-checks).
 
 A first run creates a guest customer in the store, but no order. To test the order too, read [Orders](orders.md).
 
@@ -71,18 +64,9 @@ Useful flags:
 | `--output <dir>` | Where screenshots go, instead of `./heron-report` |
 | `--bail` | Stop after the first failed scenario |
 
-## What the store needs
-
-Heron goes through the checkout as a customer would, so the store must let a customer do it:
-
-- **A product to buy**, on the homepage or in one of the first ten categories of the main navigation, in stock and with a buy button. Or name one with `productUrl` (see [Configuration](configuration.md)).
-- **Guest orders**, without creating an account.
-- **Delivery to Germany.** Heron's guest lives in Berlin. A store that doesn't sell to Germany fails at the address step.
-- **A payment method** called "Invoice" or "Rechnung", or the one you name in `checkout.paymentMethod`, available to a guest in Germany.
-- **The stock storefront's pages:** the cart drawer, the checkout's address form and its confirmation page. A theme that changes them needs [its own selectors](themes.md).
-
 ## Next
 
 - Run it after every deployment: [CI](ci.md).
 - Understand a failure: [Results](results.md).
 - Your theme changed the storefront: [Custom themes](themes.md).
+- What Heron does on your platform: [Shopware](platforms/shopware.md).

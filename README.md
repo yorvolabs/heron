@@ -1,14 +1,14 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yorvolabs/heron/main/docs/images/header-dark.png">
-    <img src="https://raw.githubusercontent.com/yorvolabs/heron/main/docs/images/header-light.png" width="1280" alt="Heron: know your store still sells. Open source, MIT, by YorvoLabs. A terminal shows heron run on staging.example.com: Guest Checkout failed after 9.8 seconds with cause store, at step openCart, and customers most likely get this error too; another run passed in 14.3 seconds with the order not placed.">
+    <img src="https://raw.githubusercontent.com/yorvolabs/heron/main/docs/images/header-light.png" width="1280" alt="Heron: know your store still sells. Open source, MIT, by YorvoLabs. A terminal shows two runs of heron run on a Shopware 6.7 store at staging.example.com: the first failed Guest Checkout after 9.8 seconds with cause store, at step openCart, and customers most likely get this error too; the second passed in 14.3 seconds with the order not placed.">
   </picture>
 </p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@yorvolabs/heron"><img src="https://img.shields.io/npm/v/@yorvolabs/heron?label=npm&color=0E1116" alt="npm version"></a>
   <a href="https://github.com/yorvolabs/heron/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-MIT-0E1116" alt="Licence: MIT"></a>
-  <img src="https://img.shields.io/badge/Shopware-6.6%20%C2%B7%206.7-0E1116" alt="Supports Shopware 6.6 and 6.7">
+  <a href="#supported-today"><img src="https://img.shields.io/badge/platforms-Shopware%206.6%20%C2%B7%206.7-0E1116" alt="Platforms: Shopware 6.6 and 6.7"></a>
 </p>
 
 <p align="center">
@@ -20,19 +20,19 @@
 
 ## Know your store still sells, minutes after every deployment
 
-Heron goes through your online store's checkout the way a customer does, in a real browser: it finds a product, puts it in the cart, fills in the address, picks shipping and payment, and reaches the order button. Then it tells you, in one line and one exit code, whether the store still works. When it doesn't, it tells you **whose fault it is**.
+Heron is a checkout check for online stores. It goes through your store's checkout the way a customer does, in a real browser: it finds a product, puts it in the cart, fills in the address, picks shipping and payment, and reaches the order button. Then it tells you, in one line and one exit code, whether the store still works. When it doesn't, it tells you **whose fault it is**.
 
 Install, set one address, run: [Quick start](#quick-start).
 
-> **Status:** 0.1.0-rc.1, the first release candidate ([changelog](https://github.com/yorvolabs/heron/blob/main/CHANGELOG.md)). Supports the stock storefronts of Shopware 6.6 and 6.7.
+> **Status:** 0.1.0-rc.1, the first release candidate ([changelog](https://github.com/yorvolabs/heron/blob/main/CHANGELOG.md)). See [what it supports today](#supported-today).
 
 ## Why Heron
 
-A deployment can pass every test and still break the checkout: a plugin update hides the buy button, a theme change moves the address form, a payment method disappears from a sales channel. Customers find out first. A hand-written browser script finds out too, but then says "timeout" and leaves you to guess.
+A deployment can pass every test and still break the checkout: a plugin update hides the buy button, a theme change moves the address form, a payment method disappears. Customers find out first. A hand-written browser script finds out too, but then says "timeout" and leaves you to guess.
 
 | | A checkout script you write | Heron |
 |---|---|---|
-| **Steps and selectors** | You write them, and keep them working | Shopware's own storefront, checked on real stores. A few lines of settings |
+| **Steps and selectors** | You write them, and keep them working | The platform's own storefront (Shopware's, today), checked on real stores. A few lines of settings |
 | **When it fails** | The error it hit, often a timeout | Whose fault it is: `store`, `slow`, `environment` or `unclear` |
 | **Orders** | Whatever the script clicks | None, unless you list the store's host |
 | **Settings** | Whatever the script reads | A misspelled key is named with the one meant, every problem at once |
@@ -47,7 +47,7 @@ Heron needs Node.js 22 or later, and its own version of Chromium:
 ```sh
 npm install -g @yorvolabs/heron
 npx -y playwright@1.65.2 install chromium --with-deps
-heron init --platform shopware6.7   # or shopware6.6
+heron init --platform shopware6.7   # the platforms supported today are listed below
 ```
 
 Set the store's address in the new `heron.yml`:
@@ -64,7 +64,7 @@ heron run
 ```
 
 ```
-  Heron  ·  Shopware Validation  ·  staging.example.com
+  Heron  ·  Shopware 6.7  ·  staging.example.com
   ─────────────────────────────────────────────────────
   ✓  Guest Checkout                  14.3 s  Order not placed
      └─ "staging.example.com" isn't in placeRealOrdersOn, so Heron stopped at the order button.
@@ -81,7 +81,7 @@ Install the browser with exactly that command: Heron is tested with one version 
 When a check fails, Heron names the step, what the store answered, what to check, and where the screenshot is:
 
 ```
-  Heron  ·  Shopware Validation  ·  staging.example.com
+  Heron  ·  Shopware 6.7  ·  staging.example.com
   ─────────────────────────────────────────────────────
   ✗  Guest Checkout                  9.8 s  [FAILED: store]
      └─ Step openCart
@@ -126,6 +126,14 @@ placeRealOrdersOn:
 
 [Orders](https://github.com/yorvolabs/heron/blob/main/docs/orders.md) covers what a run leaves in the store.
 
+## Supported today
+
+Heron checks the stock storefront of each platform it supports. A store with a custom theme replaces the selectors that changed ([Custom themes](https://github.com/yorvolabs/heron/blob/main/docs/themes.md)).
+
+| Platform | Versions | Recipe | Guide |
+|---|---|---|---|
+| Shopware | 6.6, 6.7 | `shopware6.6`, `shopware6.7` | [Shopware](https://github.com/yorvolabs/heron/blob/main/docs/platforms/shopware.md) |
+
 ## Documentation
 
 | Guide | What's in it |
@@ -136,7 +144,6 @@ placeRealOrdersOn:
 | [Results](https://github.com/yorvolabs/heron/blob/main/docs/results.md) | Reading a run: causes, exit codes, flaky steps, screenshots |
 | [Custom themes](https://github.com/yorvolabs/heron/blob/main/docs/themes.md) | Replacing selectors when your theme changes the storefront |
 | [CI](https://github.com/yorvolabs/heron/blob/main/docs/ci.md) | Running Heron after a deployment, on GitHub Actions and GitLab CI |
-| [Shopware](https://github.com/yorvolabs/heron/blob/main/docs/shopware.md) | Supported versions, what Heron checks on each, and known quirks |
 
 ## Getting help
 

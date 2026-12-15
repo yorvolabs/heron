@@ -49,10 +49,10 @@ selectors:
 
 | Key | What it sets | Default |
 |---|---|---|
-| `extends` | The store's platform: `shopware6.6` or `shopware6.7`. It decides the steps and the selectors | required |
+| `extends` | The store's platform and version: today `shopware6.6` or `shopware6.7`. It decides the steps and the selectors | required |
 | `baseUrl` | The store's address, such as `https://staging.example.com`. A full address with `http` or `https` | required |
 | `placeRealOrdersOn` | The hosts where Heron places a real order. See [Orders](orders.md) | none: no order is placed |
-| `checkout.paymentMethod` | The payment method to choose, by its name in the checkout. Upper and lower case don't matter | "Invoice", or "Rechnung" |
+| `checkout.paymentMethod` | The payment method to choose, by its name in the checkout. Upper and lower case don't matter | the platform's (Shopware: "Invoice", or "Rechnung") |
 | `checkout.shippingMethod` | The shipping method to choose, by its name in the checkout | the one the store preselects |
 | `checkout.email` | The guest's email address | `heron@example.com` |
 | `productUrl` | The product to buy, instead of searching for one: a path, or a full address on the host of `baseUrl` | the first product found |
@@ -60,7 +60,7 @@ selectors:
 | `pageTimeout` | How long to wait for a page to load, in milliseconds | 30000 (30 s) |
 | `screenshot` | Whether to save a screenshot of a failed step | `true` |
 | `scenarios` | Which scenarios to run, by name | all: today `guest_checkout` |
-| `selectors` | Selectors that replace the platform's own, by name. See [Custom themes](themes.md) | the platform's |
+| `selectors` | Selectors that replace the platform's own, by name. See [Custom themes](themes.md) and the [platform's names](platforms/shopware.md#selectors) | the platform's |
 
 ### Rules worth knowing
 
@@ -102,7 +102,7 @@ It's the only one Heron reads, and it lets one `heron.yml` check several stores,
 
 | Flag | What it does |
 |---|---|
-| `--platform <platform>` | `shopware6.6` or `shopware6.7`. Required |
+| `--platform <platform>` | The store's platform, as in `extends`: today `shopware6.6` or `shopware6.7`. Required |
 | `--force` | Overwrites an existing `heron.yml` |
 
 `heron --version` prints the version, and `heron help <command>` the flags.

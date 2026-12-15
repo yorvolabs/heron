@@ -3,7 +3,7 @@
 A run prints one line per scenario, then a summary, and ends with an exit code.
 
 ```
-  Heron  ·  Shopware Validation  ·  staging.example.com
+  Heron  ·  Shopware 6.7  ·  staging.example.com
   ─────────────────────────────────────────────────────
   ✗  Guest Checkout                  9.8 s  [FAILED: store]
      └─ Step openCart
