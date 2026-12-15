@@ -95,6 +95,14 @@ describe('YAML merge keys', () => {
   });
 });
 
+describe('continueOnFailure', () => {
+  it.each(['true', 'false', '"no"'])('is refused as %s, pointing to --bail', (value) => {
+    expect(() => load(`continueOnFailure: ${value}`)).toThrow(
+      /"continueOnFailure" was removed\. .*use --bail\./
+    );
+  });
+});
+
 describe('extends', () => {
   const write = (value: string) => {
     const path = join(dir, 'heron.yml');

@@ -55,6 +55,16 @@ export function validateConfig(raw: unknown): asserts raw is HeronConfig {
 
   const cfg = raw as Record<string, unknown>;
 
+  if (Object.hasOwn(cfg, 'continueOnFailure')) {
+    throw Object.assign(
+      new Error(
+        '"continueOnFailure" was removed. A failed step always ends its scenario, and the other ' +
+          'scenarios still run. To stop after the first failed scenario, use --bail.'
+      ),
+      { code: 'CONFIG_INVALID' }
+    );
+  }
+
   if (!cfg.extends || !PLATFORMS.includes(cfg.extends as Platform)) {
     throw Object.assign(
       new Error(

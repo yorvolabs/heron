@@ -29,9 +29,8 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
 
   for (const [i, step] of steps.entries()) {
     if (STEP_EFFECTS[step.type] === 'order') {
-      // Never order on top of a failure, even when the run continues after failed steps.
-      // A blocked request counts as one, although no step has failed yet.
-      if (guard.blockedReason !== undefined || results.some((r) => r.status === 'fail')) break;
+      // A blocked request counts as a failure, although no step has failed yet.
+      if (guard.blockedReason !== undefined) break;
 
       // The page's own address decides, because the store may have redirected to another host.
       const pageUrl = adapter.currentUrl();
@@ -54,7 +53,8 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
 
     const result = await executor.execute(step, plan.auth, i);
     results.push(result);
-    if (result.status === 'fail' && !plan.continueOnFailure) break;
+    // Going on inside a broken checkout would only produce follow-up errors.
+    if (result.status === 'fail') break;
   }
 
   // Before a blocked request can turn the confirmation step into a failure.
