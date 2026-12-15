@@ -30,7 +30,7 @@ function setup(options: { hosts?: string[]; pageUrl?: string } = {}) {
     placeOrder: vi.fn(async () => {
       guard.handleRequest(ORDER_URL);
     }),
-    assertOrderConfirmation: done(),
+    assertOrderConfirmation: vi.fn(async () => '10042'),
     assertVisible: done(),
     assertText: done(),
     screenshot: vi.fn(async () => 'shot.png'),
@@ -59,7 +59,7 @@ describe('order permission', () => {
     const { adapter, run } = setup({ hosts: ['shop.test'] });
     const result = await run();
     expect(adapter.placeOrder).toHaveBeenCalledTimes(1);
-    expect(result).toMatchObject({ status: 'pass', order: 'confirmed', customer: 'created' });
+    expect(result).toMatchObject({ status: 'pass', order: 'confirmed', orderNumber: '10042', customer: 'created' });
     expect(result.orderWithheldOn).toBeUndefined();
   });
 
@@ -75,6 +75,7 @@ describe('order permission', () => {
     });
     expect(statusOf(result, 'placeOrder')).toBe('skip');
     expect(statusOf(result, 'assertOrderConfirmation')).toBe('skip');
+    expect(result.orderNumber).toBeUndefined();
     expect(result.steps).toHaveLength(checkout.steps.length);
   });
 
@@ -154,7 +155,9 @@ describe('blocked order requests', () => {
   it('warns that an order may exist when the confirmation is missing', async () => {
     const { adapter, run } = setup({ hosts: ['shop.test'] });
     adapter.assertOrderConfirmation.mockRejectedValue(new Error('no confirmation'));
-    expect(await run()).toMatchObject({ status: 'fail', order: 'sent' });
+    const result = await run();
+    expect(result).toMatchObject({ status: 'fail', order: 'sent' });
+    expect(result.orderNumber).toBeUndefined();
   });
 
   it('fails when the order step itself targets an unlisted host', async () => {

@@ -92,6 +92,7 @@ export async function runSteps(scenario: Scenario, ctx: ScenarioContext): Promis
     duration: Date.now() - start,
     steps: results.map(withSafeUrl),
     order: confirmed ? 'confirmed' : guard.requestSent ? 'sent' : 'not-sent',
+    ...(confirmed && executor.orderNumber !== undefined && { orderNumber: executor.orderNumber }),
     ...(orderWithheldOn !== undefined && { orderWithheldOn }),
     ...(cause !== undefined && { cause }),
     ...(slowestPage !== undefined && { slowestPage }),

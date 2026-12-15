@@ -36,6 +36,16 @@ it("names the store's platform and host in the header", () => {
   expect(header?.trim()).toBe('Heron  ·  Shopware 6.6  ·  shop.test');
 });
 
+it('names the order a run placed', () => {
+  const report = print({ order: 'confirmed', orderNumber: '10042' }, {});
+  expect(report).toContain('Order 10042 was placed and confirmed. It exists in the store.');
+});
+
+it('says an order exists when a later check failed', () => {
+  const report = print({ status: 'fail', cause: 'store', order: 'confirmed', orderNumber: '10042' }, { error: 'x' });
+  expect(report).toContain('Order 10042 was placed and confirmed.');
+});
+
 it('prints the cause, the advice and the evidence of a failure', () => {
   const report = print(
     { status: 'fail', cause: 'slow' },

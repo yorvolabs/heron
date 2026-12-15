@@ -32,6 +32,8 @@ export class StepExecutor {
   private readonly adapter: AdapterInterface;
   private readonly screenshotOnFail: boolean;
   private readonly progress: RunProgress;
+  /** The number the last passed order confirmation showed. */
+  orderNumber: string | undefined;
 
   constructor(adapter: AdapterInterface, screenshotOnFail: boolean, progress: RunProgress) {
     this.adapter = adapter;
@@ -152,7 +154,7 @@ export class StepExecutor {
         await a.placeOrder();
         break;
       case 'assertOrderConfirmation':
-        await a.assertOrderConfirmation();
+        this.orderNumber = await a.assertOrderConfirmation();
         break;
       case 'assertVisible':
         await a.assertVisible(step.selector ?? '');

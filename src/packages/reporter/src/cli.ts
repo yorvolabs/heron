@@ -77,8 +77,9 @@ function printOrderNotice(result: ScenarioResult): void {
   if (result.order === 'sent') {
     console.log(chalk.yellow('     └─ An order was sent but not confirmed. It may exist in the store.'));
   }
-  if (result.order === 'confirmed' && result.status === 'fail') {
-    console.log(chalk.yellow('     └─ An order was placed and confirmed. It exists in the store.'));
+  if (result.order === 'confirmed') {
+    const order = result.orderNumber === undefined ? 'An order' : `Order ${result.orderNumber}`;
+    console.log(chalk.yellow(`     └─ ${order} was placed and confirmed. It exists in the store.`));
   }
   if (result.customer === 'created') {
     console.log(chalk.dim('        This run created a guest customer in the store.'));
