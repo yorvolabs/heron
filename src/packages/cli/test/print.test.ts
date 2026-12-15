@@ -8,6 +8,7 @@ function print(scenario: Partial<ScenarioResult>, step: Partial<StepResult>): st
   printRunResult({
     baseUrl: 'https://shop.test/',
     platform: 'shopware6.6',
+    platformName: 'Shopware 6.6',
     duration: 1,
     passed: status === 'pass' ? 1 : 0,
     failed: status === 'fail' ? 1 : 0,
@@ -29,6 +30,11 @@ function print(scenario: Partial<ScenarioResult>, step: Partial<StepResult>): st
   log.mockRestore();
   return printed;
 }
+
+it("names the store's platform and host in the header", () => {
+  const header = print({}, {}).split('\n').find((line) => line.includes('Heron'));
+  expect(header?.trim()).toBe('Heron  ·  Shopware 6.6  ·  shop.test');
+});
 
 it('prints the cause, the advice and the evidence of a failure', () => {
   const report = print(

@@ -66,6 +66,8 @@ export interface RecipeScenario {
 
 export interface Recipe {
   platform: string;
+  /** How the platform is named to the user, such as "Shopware 6.7". */
+  name: string;
   selectors: Record<string, string>;
   scenarios: Record<string, RecipeScenario>;
 }
@@ -156,6 +158,8 @@ export interface ScenarioResult {
 export interface RunResult {
   baseUrl: string;
   platform: Platform;
+  /** The platform as the user knows it, such as "Shopware 6.7". */
+  platformName: string;
   duration: number;
   scenarios: ScenarioResult[];
   passed: number;

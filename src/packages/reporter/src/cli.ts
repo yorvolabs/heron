@@ -94,7 +94,7 @@ export function printRunResult(result: RunResult): void {
 
   console.log('');
   console.log(
-    `  ${chalk.bold('Heron')}  ·  Shopware Validation  ·  ${chalk.cyan(host)}`
+    `  ${chalk.bold('Heron')}  ·  ${result.platformName}  ·  ${chalk.cyan(host)}`
   );
   console.log(`  ${LINE}`);
 
