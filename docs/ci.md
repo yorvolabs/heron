@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7            # for heron.yml; better pinned by its commit
       - name: Install Heron and its browser
         run: |
-          npm install -g @yorvolabs/heron@0.1.0-rc.1
+          npm install -g @yorvolabs/heron@0.1.0-rc.2
           npx -y playwright@1.65.2 install chromium --with-deps
       - name: Check the checkout
         env:
@@ -61,7 +61,7 @@ heron:
   variables:
     HERON_BASE_URL: $STORE_URL
   script:
-    - npm install -g @yorvolabs/heron@0.1.0-rc.1
+    - npm install -g @yorvolabs/heron@0.1.0-rc.2
     - npx -y playwright@1.65.2 install chromium --with-deps
     - heron run
   artifacts:
@@ -76,7 +76,7 @@ Installing the browser's system libraries takes about a minute on every run. To 
 
 ```dockerfile
 FROM node:22-bookworm-slim
-RUN npm install -g @yorvolabs/heron@0.1.0-rc.1 \
+RUN npm install -g @yorvolabs/heron@0.1.0-rc.2 \
  && npx -y playwright@1.65.2 install chromium --with-deps
 ```
 
