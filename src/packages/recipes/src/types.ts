@@ -146,6 +146,8 @@ export interface ScenarioResult {
   steps: StepResult[];
   /** 'sent' without 'confirmed' means an order may exist in the store. */
   order: 'not-sent' | 'sent' | 'confirmed';
+  /** The confirmed order's number, as the store shows it. */
+  orderNumber?: string;
   /** Set when the run stopped before the order because this host isn't in `placeRealOrdersOn`. */
   orderWithheldOn?: string;
   /** A guest customer in the store. 'possible' means the address step failed on the way. */
@@ -195,7 +197,8 @@ export interface AdapterInterface {
   selectShipping(): Promise<void>;
   selectPayment(): Promise<void>;
   placeOrder(): Promise<void>;
-  assertOrderConfirmation(): Promise<void>;
+  /** Returns the order number the confirmation page shows. */
+  assertOrderConfirmation(): Promise<string>;
   assertVisible(selector: string): Promise<void>;
   assertText(selector: string, text: string): Promise<void>;
   screenshot(name: string): Promise<string>;

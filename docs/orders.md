@@ -25,7 +25,15 @@ placeRealOrdersOn:
   - staging.example.com
 ```
 
-Every run then places a **real order** and checks its confirmation page: the order number and the order's details. A real order has real consequences: stock is reserved, emails are sent, and connected systems (an ERP, a warehouse, a payment provider) receive it. Only list a store where that's fine, typically a staging store.
+Every run then places a **real order** and checks its confirmation page: the order number and the order's details. The result names the order, so you can find it in the store:
+
+```
+  ✓  Guest Checkout                  10.6 s
+     └─ Order 10042 was placed and confirmed. It exists in the store.
+        This run created a guest customer in the store.
+```
+
+A real order has real consequences: stock is reserved, emails are sent, and connected systems (an ERP, a warehouse, a payment provider) receive it. Only list a store where that's fine, typically a staging store.
 
 - **The host must match exactly,** including the port: `localhost:8080`, not `localhost`. `example.com` doesn't cover `www.example.com`, and wildcards aren't accepted.
 - **The permission belongs to the host,** not to the file. If `HERON_BASE_URL` points Heron at another store, no order is placed there.
@@ -55,10 +63,12 @@ The customer is named "Heron Test", with the email address from `checkout.email`
 
 - Shopware can delete guest customers without orders by itself. The setting is `core.loginRegistration.unusedGuestCustomerLifetime`, in seconds: 86400 (one day) in the stock Shopware 6.6.10.6 and 6.7.2.2 stores Heron is tested on, and 0 turns it off. The clean-up needs Shopware's scheduled tasks to be running.
 - If the store uses double opt-in for guest orders, Shopware sends an email to the guest's address. Set `checkout.email` to an address you own, or one that goes nowhere.
-- Placed orders are ordinary orders, by "Heron Test". Cancel or delete them as you would any test order.
+- Placed orders are ordinary orders, by "Heron Test". Cancel or delete them as you would any test order; the result names each one.
 
 If a scenario fails after the order was sent, the report says whether the order may exist:
 
 ```
      └─ An order was sent but not confirmed. It may exist in the store.
 ```
+
+If a check after the confirmation fails, the order exists, and the report names it: `Order 10042 was placed and confirmed. It exists in the store.`

@@ -4,7 +4,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { shopware66Recipe, type ExecutionPlan } from '@heron/recipes';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { clickToPage, openPage } from '../src/page-load.js';
-import { ShopwareAdapter } from '../src/shopware.js';
+import { ShopwareAdapter, numberIn } from '../src/shopware.js';
 
 // A real browser, because these cases depend on when Chromium reports what.
 let browser: Browser;
@@ -122,6 +122,35 @@ describe('an address with a password and a query', () => {
     const message = await messageOf(shopware().assertOrderConfirmation());
     expect(message).toBe(`The order confirmation page did not open. Still on: ${base}/a`);
   });
+});
+
+describe('the order confirmation', () => {
+  const finish = (number: string) =>
+    html(`<p class="finish-ordernumber"${number}>Your order number: 10042</p><div class="finish-order-details">summary</div>`);
+
+  it('returns the order number from the storefront attribute', async () => {
+    routes = { '/checkout/finish': finish(' data-order-number="SW-10042"') };
+    await page.goto(`${base}/checkout/finish`);
+    expect(await shopware().assertOrderConfirmation()).toBe('SW-10042');
+  });
+
+  it("falls back to the number in the element's text", async () => {
+    routes = { '/checkout/finish': finish('') };
+    await page.goto(`${base}/checkout/finish`);
+    expect(await shopware().assertOrderConfirmation()).toBe('10042');
+  });
+});
+
+it.each([
+  ['the attribute', ' 10042 ', 'Your order number: 99', '10042'],
+  ['a label in German', null, 'Ihre Bestellnummer: 10042', '10042'],
+  ['a hash', null, 'Order #SW10042', 'SW10042'],
+  ['no digit', null, 'Thank you', undefined],
+  ['an attribute without a digit', 'pending', 'Your order number: 10042', '10042'],
+  ['control characters', '10042\u001b[2J\u0007', null, '10042'],
+  ['a long value', '1'.repeat(100), null, '1'.repeat(64)],
+])('reads an order number from %s', (_, attribute, text, number) => {
+  expect(numberIn(attribute, text)).toBe(number);
 });
 
 describe('clickToPage', () => {

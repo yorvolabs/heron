@@ -5,6 +5,7 @@ Every release of `@yorvolabs/heron`. A release candidate (`-rc.N`) is published 
 ## Unreleased
 
 - **Browser:** Heron now runs with Playwright 1.65.2 and its Chromium (Chrome for Testing 159). Install the browser again: `npx -y playwright@1.65.2 install chromium --with-deps`. It also runs on Ubuntu 26.04.
+- **Order number:** a run that placed an order names it: `Order 10042 was placed and confirmed. It exists in the store.` Before, a passing run with an order said nothing about it.
 - **Run header:** a run's header names the store's platform, such as `Heron  ·  Shopware 6.7  ·  staging.example.com`, instead of "Shopware Validation". `heron --help` describes Heron as a check of an online store's checkout.
 - **Documentation:** guides for getting started, configuration, orders, results, custom themes, CI and Shopware, in `docs/`; a security policy, a support page and contribution rules.
 

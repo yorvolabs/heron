@@ -74,6 +74,21 @@ const EXPECTED: Partial<Record<StepType, { path?: RegExp; selectors: string[] }>
   assertOrderConfirmation: { path: /\/checkout\/finish/, selectors: ['order_number', 'order_summary'] },
 };
 
+/** Characters an order number may have, so store text can't put control sequences into terminals and logs. */
+const ORDER_NUMBER_PART = /[\w#./-]+/g;
+const MAX_ORDER_NUMBER = 64;
+
+/**
+ * The order number: the storefront's data-order-number attribute, or else the last word with a digit in the
+ * element's text, which follows a translated label such as "Your order number: ". Only a word with a digit counts.
+ */
+export function numberIn(attribute: string | null, text: string | null): string | undefined {
+  const words = (value: string | null) =>
+    (value?.match(ORDER_NUMBER_PART) ?? []).map((word) => word.replace(/^#/, '').slice(0, MAX_ORDER_NUMBER));
+  const hasDigit = (word: string) => /\d/.test(word);
+  return words(attribute).find(hasDigit) ?? words(text).reverse().find(hasDigit);
+}
+
 export class ShopwareAdapter implements AdapterInterface {
   private readonly page: Page;
   private readonly ctx: AdapterContext;
@@ -363,7 +378,7 @@ export class ShopwareAdapter implements AdapterInterface {
     await this.clickToPage(this.page.locator(this.sel('place_order')));
   }
 
-  async assertOrderConfirmation(): Promise<void> {
+  async assertOrderConfirmation(): Promise<string> {
     await this.page
       .waitForURL(/\/checkout\/finish/, { waitUntil: 'domcontentloaded' })
       .catch(() => {
@@ -371,14 +386,18 @@ export class ShopwareAdapter implements AdapterInterface {
       });
 
     const orderNumber = this.page.locator(this.sel('order_number')).first();
-    const [hasNumber, hasSummary] = await Promise.all([
-      orderNumber.waitFor({ state: 'visible' }).then(async () => /\d/.test((await orderNumber.textContent()) ?? ''), () => false),
+    const [number, hasSummary] = await Promise.all([
+      orderNumber.waitFor({ state: 'visible' }).then(
+        async () => numberIn(await orderNumber.getAttribute('data-order-number'), await orderNumber.textContent()),
+        () => undefined
+      ),
       this.page.locator(this.sel('order_summary')).first().waitFor({ state: 'visible' }).then(() => true, () => false),
     ]);
-    const missing = [!hasNumber && 'order number', !hasSummary && 'order summary'].filter(Boolean);
-    if (missing.length > 0) {
+    const missing = [number === undefined && 'order number', !hasSummary && 'order summary'].filter(Boolean);
+    if (missing.length > 0 || number === undefined) {
       throw new Error(`The order confirmation page opened, but is missing: ${missing.join(', ')}.`);
     }
+    return number;
   }
 
   async assertVisible(selector: string): Promise<void> {
