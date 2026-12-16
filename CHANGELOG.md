@@ -2,6 +2,11 @@
 
 Every release of `@yorvolabs/heron`. A release candidate (`-rc.N`) is published under npm's `next` tag.
 
+## 0.1.0-rc.3 (2026-12-16)
+
+- **No change to Heron itself:** the same code as 0.1.0-rc.2.
+- **Publishing:** the package is published only from the release workflow, through npm's trusted publishing, never with a token. Its provenance names the workflow and the commit it was built from: check it with `npm audit signatures`.
+
 ## 0.1.0-rc.2 (2026-12-16)
 
 - **Browser:** Heron now runs with Playwright 1.65.2 and its Chromium (Chrome for Testing 159). Install the browser again: `npx -y playwright@1.65.2 install chromium --with-deps`. It also runs on Ubuntu 26.04.
