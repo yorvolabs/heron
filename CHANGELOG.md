@@ -2,7 +2,7 @@
 
 Every release of `@yorvolabs/heron`. A release candidate (`-rc.N`) is published under npm's `next` tag.
 
-## Unreleased
+## 0.1.0-rc.2 (2026-12-16)
 
 - **Browser:** Heron now runs with Playwright 1.65.2 and its Chromium (Chrome for Testing 159). Install the browser again: `npx -y playwright@1.65.2 install chromium --with-deps`. It also runs on Ubuntu 26.04.
 - **Order number:** a run that placed an order names it: `Order 10042 was placed and confirmed. It exists in the store.` Before, a passing run with an order said nothing about it.
