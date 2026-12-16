@@ -110,8 +110,8 @@ jobs:
           ls -l "$RUNNER_TEMP/out"
           [ -f "$RUNNER_TEMP/out/yorvolabs-heron-$VERSION.tgz" ] || { echo "::error::No tarball for $VERSION."; exit 1; }
 
-      # Trusted publishing (npm CLI 11.5.1 or later). npm can't trust a workflow before the package
-      # exists, so the first version uses NPM_TOKEN, a short-lived token that is deleted after it.
+      # Trusted publishing only (npm CLI 11.5.1 or later): npm trusts this workflow, and the package
+      # refuses tokens. No secret is read here, so adding one can't bring token publishing back.
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -124,10 +124,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           DIST_TAG: ${{ steps.version.outputs.dist_tag }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          # Without the secret, npm uses trusted publishing; an empty token must not stand in its way.
-          if [ -n "$NPM_TOKEN" ]; then export NODE_AUTH_TOKEN=$NPM_TOKEN; fi
           npm publish "$RUNNER_TEMP/out/yorvolabs-heron-$VERSION.tgz" --tag "$DIST_TAG" --access public --provenance
 
       - name: GitHub release
