@@ -29,6 +29,7 @@ The stores are local and disposable: Heron may place orders there. Remove everyt
 
 - **`checks/run.sh 66`** (or `67`) runs Heron against that store as it is, then after breaking it in ten ways, each undone after it, and checks that each fails with the right cause and exit code. Then it checks, in twelve cases, that no order is placed without permission, including with each of Heron's protections removed in turn. A second number sets how many checkouts come first (`checks/run.sh 66 20`). It needs about 10 GB of disk.
 - **`checks/package.sh`** packs Heron as npm would publish it, installs it in clean containers, globally and next to another Playwright version, and runs it.
+- **`checks/shipped.sh 66 0.1.0`** (or `67`) installs a published version from the npm registry in a clean container, checks its signatures and the upgrade from the version before it, and runs it against that store: without and with order permission, against an unreachable store, and with a wrong setting. Check out the version's tag first, so that the store matches it.
 
 Every pull request runs the unit tests and both checks on both stores. Before a release, CI runs them by hand with 20 checkouts on each store.
 
@@ -88,11 +89,12 @@ If the branch gains commits after the pull request is opened, update the title a
 ## Releases
 
 - **A release tag** is `vX.Y.Z` or `vX.Y.Z-rc.N`, and nothing else. It's annotated, signed with SSH (`git tag -s v0.1.0 -m "Heron 0.1.0"`), on a commit of `main` that passed CI. The [release workflow](.github/workflows/release.yml) refuses any other tag, and one that isn't signed by a key in [`.github/release-signers`](.github/release-signers) as `main` lists it, in a job of its own before any step that can publish. Changes to that file and to the workflows need the maintainer's review ([`CODEOWNERS`](.github/CODEOWNERS)).
-- **What ships is checked before it's published.** The workflow waits for CI on `main` to pass for the tag's commit, packs the package, installs and runs it in clean containers, then publishes that same tarball to npm with provenance, and attaches it with its SBOM to the GitHub release.
+- **What ships is checked before and after it's published.** The workflow waits for CI on `main` to pass for the tag's commit, packs the package, installs and runs it in clean containers, then publishes that same tarball to npm with provenance. Then it installs the published version from the registry and runs it against both stores ([`shipped.yml`](.github/workflows/shipped.yml), read-only). Only if that passes does it make the GitHub release, with the tarball, its SBOM and both stores' logs.
+- **If the published version fails on the stores,** it stays on npm but gets no GitHub release, and the next release is a new candidate. If that happens to a final release, `latest` points at it until a fixed release is published, and the maintainer deprecates it with `npm deprecate`.
 - **A candidate first.** Every release starts as `X.Y.Z-rc.N`, published under npm's `next` tag. The final release is cut from the same code as the last candidate, and published under `latest`.
 - **Before 1.0,** a minor may break things, and a patch only fixes. The changelog says what to change.
 
-[`CHANGELOG.md`](CHANGELOG.md) has one section per release, newest first, headed `## X.Y.Z (YYYY-MM-DD)`. The pull request titled `Release X.Y.Z` adds it, and the release workflow refuses a version without one. The GitHub release is titled `Heron X.Y.Z`, with the version's section as its notes, and is marked a pre-release for an `-rc.N`.
+[`CHANGELOG.md`](CHANGELOG.md) has one section per release, newest first, headed `## X.Y.Z (YYYY-MM-DD)`. The pull request titled `Prepare X.Y.Z` adds it, and the release workflow refuses a version without one. The GitHub release is titled `Heron X.Y.Z`, with the version's section as its notes, and is marked a pre-release for an `-rc.N`.
 
 ## Code of conduct
 
