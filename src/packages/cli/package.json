@@ -1,6 +1,6 @@
 {
   "name": "@yorvolabs/heron",
-  "version": "0.1.0-rc.3",
+  "version": "0.1.0",
   "description": "Runs a real shopper's checkout through an online store after a deployment, and says whether the store still works.",
   "license": "MIT",
   "type": "module",

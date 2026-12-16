@@ -24,7 +24,7 @@ Heron is a checkout check for online stores. It goes through your store's checko
 
 Install, set one address, run: [Quick start](#quick-start).
 
-> **Status:** 0.1.0-rc.3, the third release candidate ([changelog](https://github.com/yorvolabs/heron/blob/main/CHANGELOG.md)). See [what it supports today](#supported-today).
+> **Status:** 0.1.0, the first release ([changelog](https://github.com/yorvolabs/heron/blob/main/CHANGELOG.md)). See [what it supports today](#supported-today).
 
 ## Why Heron
 
