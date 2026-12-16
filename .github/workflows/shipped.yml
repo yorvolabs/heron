@@ -36,19 +36,28 @@ jobs:
       matrix:
         minor: [6, 7]
     steps:
+      # The check comes from this workflow's commit, the stores from the version's tag: an older tag may
+      # predate the check.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Checkout the version's tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/v${{ inputs.version }}
+          path: tagged
           persist-credentials: false
       - name: Run what ships
-        working-directory: src
+        working-directory: tagged/src
         env:
           STORE: 6${{ matrix.minor }}
           VERSION: ${{ inputs.version }}
           SHIPPED_TAG: ${{ inputs.tag && '1' || '0' }}
         run: |
           mkdir -p "$RUNNER_TEMP/shipped"
+          # Beside the tag's own checks, so that it finds the tag's stores.
+          cp "$GITHUB_WORKSPACE/src/checks/shipped.sh" checks/shipped.sh
           set -o pipefail
           checks/shipped.sh "$STORE" "$VERSION" 2>&1 | tee "$RUNNER_TEMP/shipped/run-what-ships-$VERSION-shopware$STORE.log"
       - name: Keep the log
